@@ -46,6 +46,16 @@ export async function grant(kind: Access) {
     }
 }
 
+/** True if the extension can fetch from `url`'s origin without CORS errors. */
+export async function hasOrigin(url: string) {
+    if (!api) return true;
+    try {
+        return await api.contains({ origins: [`${new URL(url).origin}/*`] });
+    } catch {
+        return false;
+    }
+}
+
 /** Reading one site, e.g. an engine's suggestions. Call straight from a click, like `grant`. */
 export async function grantOrigin(url: string) {
     if (!api) return true;

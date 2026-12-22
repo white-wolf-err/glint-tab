@@ -3,7 +3,7 @@
     import { onMount, tick } from "svelte";
     import { drop, morphPage, ms, pop, recede, reveal, setMotionSpeed, still } from "./motion";
     import { forceScheme, type Forced } from "./scheme.svelte";
-    import { perms } from "./permissions.svelte";
+    import { hasOrigin, perms } from "./permissions.svelte";
     import {
         Button,
         GradientShimmer,
@@ -626,16 +626,23 @@
     let sugIndex = $state(-1);
     let sugDismissed = $state("");
     $effect(() => {
+        void perms.epoch;
         const text = query.trim();
         const engine = settings.engine;
-        if (!settings.suggestions || !suggestEndpoint(engine) || !text || keyword || bangPrefix !== null) {
+        const endpoint = suggestEndpoint(engine);
+        if (!settings.suggestions || !endpoint || !text || keyword || bangPrefix !== null) {
             suggested = [];
             sugIndex = -1;
             return;
         }
-        // the previous list stays up while typing; it is swapped when the new one arrives
+        // Check host permission before fetching so ungranted origins never log CORS errors.
         const ctl = new AbortController();
-        const timer = setTimeout(() => {
+        const timer = setTimeout(async () => {
+            if (!(await hasOrigin(endpoint)) || ctl.signal.aborted) {
+                suggested = [];
+                sugIndex = -1;
+                return;
+            }
             suggestions(engine, text, ctl.signal).then(
                 (list) => {
                     suggested = list.filter((s) => s !== text);
