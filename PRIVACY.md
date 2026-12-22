@@ -1,9 +1,8 @@
 # Privacy policy
 
-_Shimmer Tab for Helium, last updated October 29, 2026_
+_Shimmer Tab (Brave & Chromium Fork), last updated December 19, 2026_
 
-Shimmer Tab replaces your browser's new tab page. It has no account, no analytics, no ads
-and no server of its own. Nothing you do on the page is sent to the developer.
+This fork is modified from [Shimmer Tab](https://github.com/dmitthedazed/shimmer-tab) to add built-in browser logos (Brave, Brave Origin, Chrome, Chromium, Edge, Vivaldi, Opera, Opera GX, Arc) and custom logo/favicon images. Shimmer Tab replaces your browser's new tab page. It has no account, no analytics, no ads and no server of its own. Nothing you do on the page is sent to the developer.
 
 ## What stays in your browser
 
@@ -11,6 +10,7 @@ and no server of its own. Nothing you do on the page is sent to the developer.
   them between your own devices if you use browser sync. A copy is kept in local storage so
   the page draws correctly on its first frame.
 - **Your wallpaper picture or GIF** is stored in this browser only (IndexedDB, plus a few brightness numbers measured from it in localStorage); it is never uploaded or synced.
+- **Your custom logo and favicon images** (optional) are stored in this browser only (IndexedDB, plus a localStorage mirror for instant first-frame painting); they are never uploaded or synced. Built-in browser logos are bundled locally with no network requests or extra permissions.
 - **Icon, weather and top sites caches** are kept in local storage on your device.
 - **Most visited sites** (optional) are read from your browser with the `topSites` API and
   only shown on the page. They are never sent anywhere.
@@ -54,4 +54,4 @@ for advertising, credit scoring or anything unrelated to drawing your new tab pa
 
 ## Contact
 
-Questions or issues: [github.com/dmitthedazed/shimmer-tab/issues](https://github.com/dmitthedazed/shimmer-tab/issues)
+Questions or issues for this fork: [github.com/white-wolf-err/shimmer-tab_brave/issues](https://github.com/white-wolf-err/shimmer-tab_brave/issues) (upstream: [github.com/dmitthedazed/shimmer-tab](https://github.com/dmitthedazed/shimmer-tab))

@@ -8,6 +8,7 @@
     import Row from "../Row.svelte";
     import Segmented from "../Segmented.svelte";
     import List from "./List.svelte";
+    import WidgetsExtras from "../extras/WidgetsExtras.svelte";
 
     type Props = { settings: Settings; emphasize: () => void; advanced: boolean; weatherIssue?: WeatherProblem };
     let { settings = $bindable(), emphasize, advanced, weatherIssue = null }: Props = $props();
@@ -76,3 +77,4 @@
         {t(weatherIssue === "city" ? "weather_city_not_found" : "weather_offline")}
     </p>
 {/if}
+<WidgetsExtras />

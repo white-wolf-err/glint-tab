@@ -8,6 +8,8 @@
     import Row from "../Row.svelte";
     import List from "./List.svelte";
     import PermToggle from "./PermToggle.svelte";
+    import CustomBangsSettings from "../extras/CustomBangsSettings.svelte";
+    import SearchExtrasSettings from "../extras/SearchExtrasSettings.svelte";
 
     let { settings = $bindable(), emphasize, advanced }: { settings: Settings; emphasize: () => void; advanced: boolean } = $props();
 
@@ -69,3 +71,5 @@
         </div>
     {/if}
 </List>
+<CustomBangsSettings />
+<SearchExtrasSettings />

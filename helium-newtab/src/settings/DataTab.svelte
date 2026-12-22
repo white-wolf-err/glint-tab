@@ -95,9 +95,12 @@
         {#if !WEB && fromZip()}
             <Toggle bind:checked={settings.updateCheck} onchange={emphasize} name={t("check_for_updates")} desc={t("check_for_updates_desc")} />
         {/if}
-        <!-- one row: name, version and author, the project page on the right -->
+        <!-- one row: name, version and author, upstream & fork links on the right -->
         <Row name="Shimmer Tab" desc="{t('version', { version })} · {t('made_by')} Dmytrii Savin">
-            <Link href="https://github.com/dmitthedazed/shimmer-tab">GitHub</Link>
+            <Link href="https://github.com/dmitthedazed/shimmer-tab">{t("upstream")}</Link>
+        </Row>
+        <Row name={t("fork_title")} desc={t("fork_desc")}>
+            <Link href="https://github.com/white-wolf-err/shimmer-tab_brave">{t("fork_source")}</Link>
         </Row>
     </List>
 </Section>

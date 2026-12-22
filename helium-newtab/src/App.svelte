@@ -7,7 +7,6 @@
     import {
         Button,
         GradientShimmer,
-        HeliumLogo,
         Input,
         IconSearch,
         Tooltip,
@@ -17,7 +16,8 @@
     import { hasBang, resolveBang, resolveBangAsync, suggestBangs } from "./bangs.svelte";
     import { answer } from "./calc";
     import { openInternal } from "./open";
-    import ChromeLogo, { brand } from "./ChromeLogo.svelte";
+    import BrowserLogo from "./brand/BrowserLogo.svelte";
+    import { applyFavicon, brandState, initBrand, syncBrandState } from "./brand/customBrand.svelte";
     import Stars from "./Stars.svelte";
     import WeatherBg, { skyFor, type Sky } from "./WeatherBg.svelte";
     import ImageBg from "./ImageBg.svelte";
@@ -31,6 +31,15 @@
     import WeatherIcon from "./WeatherIcon.svelte";
     import { describe, getWeather, peekWeather, weatherProblem, type Weather, type WeatherProblem } from "./weather";
     import { holdGreeting } from "./greetings";
+    import enLocale from "./locales/en.json";
+    import { extras, LOGO_SCALES, resolveLogoTint, saveExtras, inIncognitoContext, openSearchTarget } from "./extras/extrasState.svelte";
+    import EngineMenu from "./extras/EngineMenu.svelte";
+    import ImageSearchMenu from "./extras/ImageSearchMenu.svelte";
+    import WeatherPopup from "./extras/WeatherPopup.svelte";
+    import MiniCalendar from "./extras/MiniCalendar.svelte";
+    import WidgetHost from "./extras/WidgetHost.svelte";
+    import CommandPalette from "./extras/CommandPalette.svelte";
+    import ClockFace from "./extras/ClockFace.svelte";
     import {
         loadCached,
         load,
@@ -65,15 +74,48 @@
         try {
             if (next !== raw) localStorage.setItem("greeting", next);
         } catch {}
-        return g.text;
+        return { id: g.id, text: g.text };
     })();
+    const calmGreeting = (() => {
+        const pool = enLocale.greetings.generic;
+        return pool[(new Date().getHours() + new Date().getDate()) % pool.length] ?? pool[0];
+    })();
+    const shownGreeting = $derived(
+        extras.greetingMode === "custom"
+            ? extras.customGreeting.trim() || greeting.text
+            : extras.greetingMode === "calm" && greeting.id.startsWith("memes.")
+              ? calmGreeting
+              : greeting.text,
+    );
     let addingShortcuts = $state(false);
+    let weatherOpen = $state(false);
+    let calendarOpen = $state(false);
+    let paletteOpen = $state(false);
+    let engineMenuOpen = $state(false);
+    let imgMenuOpen = $state(false);
+    let incognitoMode = $state(inIncognitoContext());
+    let searchNotice = $state("");
+    let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+    const showSearchNotice = (msg: string) => {
+        searchNotice = msg;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => (searchNotice = ""), 4500);
+    };
+    let settingsKey = $state(0);
     let ready = $state(false);
     let query = $state("");
     let now = $state(new Date());
     // #settings or #settings-<tab> opens the panel (handy for screenshots)
     let settingsOpen = $state(location.hash.startsWith("#settings"));
     let shimmer: { emphasize: () => void } | undefined = $state();
+
+    function openSettingsTab(tab: string) {
+        try {
+            localStorage.setItem("settings-tab", tab);
+        } catch {}
+        settingsKey++;
+        settingsOpen = true;
+    }
 
     const emphasize = () => shimmer?.emphasize();
 
@@ -328,6 +370,7 @@
     }
 
     onMount(() => {
+        void initBrand();
         load().then((s) => {
             settings = s;
             ready = true;
@@ -359,6 +402,11 @@
         !!document.activeElement?.closest(".search") ||
         settingsOpen ||
         addingShortcuts ||
+        weatherOpen ||
+        calendarOpen ||
+        paletteOpen ||
+        engineMenuOpen ||
+        imgMenuOpen ||
         document.visibilityState !== "visible";
     const wake = () => {
         idle = false;
@@ -433,9 +481,10 @@
     const date = $derived(
         now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "long" }),
     );
-    // tiles for the browser's own pages follow the logo
+    // active browser/custom logo and tab favicon follow settings and detected browser
     $effect(() => {
-        brand.chrome = settings.chromeLogo;
+        syncBrandState(settings);
+        applyFavicon(settings);
     });
 
     // the logo can be the clock; then the bar on top doesn't repeat what it shows
@@ -481,7 +530,7 @@
         if (!m || e.altKey || e.isComposing || e.defaultPrevented) return false;
         if (!settings.shortcutKeys || !settings.shortcuts || settings.quiet) return false;
         // dialogs and the settings panel all sit under a scrim or are flagged here
-        if (settingsOpen || addingShortcuts || document.querySelector(".scrim")) return false;
+        if (settingsOpen || addingShortcuts || paletteOpen || document.querySelector(".scrim")) return false;
         const target = e.target as HTMLElement | null;
         if (target?.closest("input, textarea, select, [contenteditable]")) return false;
         const link = settings.links[Number(m[1]) - 1];
@@ -508,7 +557,35 @@
         searchInput.focus();
     }
 
-    // Bang autocomplete: while a "!…" word is being typed at the end of the query,
+    function globalKey(e: KeyboardEvent) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            weatherOpen = false;
+            calendarOpen = false;
+            paletteOpen = !paletteOpen;
+            return;
+        }
+        if (paletteOpen) return;
+        if (openByNumber(e)) return;
+        if (
+            e.key === "/" &&
+            !e.defaultPrevented &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey &&
+            !e.isComposing &&
+            searchInput &&
+            document.activeElement !== searchInput &&
+            !settingsOpen &&
+            !addingShortcuts &&
+            !(e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")
+        ) {
+            e.preventDefault();
+            searchInput.focus();
+            return;
+        }
+        typeToSearch(e);
+    }
     // list matching services; arrows move, Enter/Tab picks, Esc dismisses.
     let bangIndex = $state(0);
     let bangDismissed = $state("");
@@ -689,25 +766,38 @@
         emphasize();
         const match = settings.bangs ? await resolveBangAsync(text) : null;
         if (match) {
-            location.href = match.url;
+            openSearchTarget(match.url, incognitoMode, showSearchNotice);
             return;
         }
         const asUrl = /^\S+\.\S+$/.test(text) && !text.includes(" ") ? normalizeUrl(text) : null;
         if (asUrl) {
-            location.href = asUrl;
-        } else if (searchUrl(settings.engine, settings.customEngine, text)) {
-            location.href = searchUrl(settings.engine, settings.customEngine, text)!;
+            openSearchTarget(asUrl, incognitoMode, showSearchNotice);
+            return;
+        }
+        if (extras.aiMode) {
+            openSearchTarget(`https://www.google.com/search?udm=50&q=${encodeURIComponent(text)}`, incognitoMode, showSearchNotice);
+            return;
+        }
+        const activeEngine = incognitoMode ? extras.incognitoEngine : settings.engine;
+        const activeCustom = incognitoMode
+            ? extras.incognitoCustomEngine || settings.customEngine
+            : settings.customEngine;
+        const engineUrl = searchUrl(activeEngine, activeCustom, text);
+        if (engineUrl) {
+            openSearchTarget(engineUrl, incognitoMode, showSearchNotice);
+        } else if (incognitoMode && !inIncognitoContext()) {
+            openSearchTarget(`https://duckduckgo.com/?q=${encodeURIComponent(text)}`, true, showSearchNotice);
         } else if (typeof chrome !== "undefined" && chrome.search) {
             chrome.search.query({ text, disposition: "CURRENT_TAB" });
         } else {
-            location.href = `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
+            openSearchTarget(`https://duckduckgo.com/?q=${encodeURIComponent(text)}`, incognitoMode, showSearchNotice);
         }
     }
 
 </script>
 
 <!-- backgrounds crossfade when switched -->
-<svelte:window onkeydown={(e) => openByNumber(e) || typeToSearch(e)} />
+<svelte:window onkeydown={globalKey} />
 
 {#key bg}
     <div
@@ -775,12 +865,26 @@
             <span class="group" transition:pop>
                 {#if !logoClock}
                     <!-- a new format (12/24h, seconds) pops in instead of jumping -->
-                    {#key `${settings.hour12}${settings.seconds}`}
-                        <span class="time" in:pop={{ from: 0.9, duration: 200 }}>{time}</span>
-                    {/key}
+                    {#if extras.clockVariant === "analog"}
+                        <span class="bar-analog" title={time} in:pop={{ from: 0.85, duration: 200 }}>
+                            <ClockFace {now} size={22} seconds={settings.seconds} />
+                        </span>
+                    {:else}
+                        {#key `${settings.hour12}${settings.seconds}`}
+                            <span class={["time", `clock-${extras.clockVariant}`]} in:pop={{ from: 0.9, duration: 200 }}>{time}</span>
+                        {/key}
+                    {/if}
                     <span class="dot" aria-hidden="true">·</span>
                 {/if}
-                <span class="date">{date}</span>
+                <button
+                    type="button"
+                    class="date cal-trigger"
+                    aria-expanded={calendarOpen}
+                    onclick={() => {
+                        calendarOpen = !calendarOpen;
+                        weatherOpen = false;
+                    }}
+                >{date}</button>
             </span>
         {/if}
         {#if barClock && barWeather}
@@ -790,53 +894,53 @@
             {@const w = barWeather}
             {@const info = describe(w.code)}
             <span class="group" transition:pop>
-            <Tooltip>
-                {#snippet anchor()}
-                    <!-- focusable so the tooltip opens from the keyboard -->
-                    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                    <span class="weather" tabindex="0" aria-label="{w.temp}°, {info.label}">
-                        {#key `${w.code}${w.day}`}
-                            <span class="wi" in:pop={{ duration: 200 }}>
-                                <WeatherIcon kind={info.kind} day={w.day} />
-                            </span>
-                        {/key}
-                        {#key `${w.temp}${w.unit}`}
-                            <span in:pop={{ from: 0.9, duration: 200 }}>{w.temp}°</span>
-                        {/key}
-                    </span>
-                {/snippet}
-                {#snippet content()}
-                    <div class="weather-details">
-                        <div class="wd-head">
+                <button
+                    type="button"
+                    class="weather weather-trigger"
+                    aria-expanded={weatherOpen}
+                    aria-label="{w.temp}°{w.unit}, {info.label}"
+                    onclick={() => {
+                        weatherOpen = !weatherOpen;
+                        calendarOpen = false;
+                    }}
+                >
+                    {#key `${w.code}${w.day}`}
+                        <span class="wi" in:pop={{ duration: 200 }}>
                             <WeatherIcon kind={info.kind} day={w.day} />
-                            <div>
-                                <div class="wd-temp">{w.temp}°{w.unit}</div>
-                                <div class="wd-label">{info.label}</div>
-                            </div>
-                        </div>
-                        <div class="wd-place">{[w.place, w.country].filter(Boolean).join(", ")}</div>
-                        <dl>
-                            {#if w.feels !== undefined}<dt>{t("feels_like")}</dt><dd>{w.feels}°</dd>{/if}
-                            {#if w.high !== undefined && w.low !== undefined}<dt>{t("high_low")}</dt><dd>{w.high}° / {w.low}°</dd>{/if}
-                            {#if w.rain !== undefined}<dt>{t("precipitation")}</dt><dd>{w.rain}%</dd>{/if}
-                            {#if w.humidity !== undefined}<dt>{t("humidity")}</dt><dd>{w.humidity}%</dd>{/if}
-                            {#if w.wind !== undefined}<dt>{t("wind")}</dt><dd>{w.wind} {w.unit === "F" ? "mph" : "km/h"}</dd>{/if}
-                        </dl>
-                    </div>
-                {/snippet}
-            </Tooltip>
+                        </span>
+                    {/key}
+                    {#key `${w.temp}${w.unit}`}
+                        <span in:pop={{ from: 0.9, duration: 200 }}>{w.temp}°{w.unit}</span>
+                    {/key}
+                </button>
             </span>
         {/if}
     </header>
 {/if}
 
+{#if weatherOpen && barWeather && arrived && !settings.quiet}
+    <WeatherPopup
+        weather={barWeather}
+        city={settings.city}
+        fahrenheit={settings.fahrenheit}
+        onclose={() => (weatherOpen = false)}
+    />
+{/if}
 
-{#snippet Mark({ height, text = false }: { height: string; text?: boolean })}
-    {#if settings.chromeLogo}
-        <ChromeLogo {height} {text} />
-    {:else}
-        <HeliumLogo {height} {text} />
-    {/if}
+{#if calendarOpen && arrived && !settings.quiet}
+    <MiniCalendar onclose={() => (calendarOpen = false)} />
+{/if}
+
+
+{#snippet Mark({ height, text = false }: { height: number; text?: boolean })}
+    <BrowserLogo
+        id={brandState.id}
+        style={brandState.style}
+        height={Math.round(height * LOGO_SCALES[extras.logoSize])}
+        {text}
+        customSrc={brandState.customLogo}
+        tintColor={resolveLogoTint(extras.logoTint)}
+    />
 {/snippet}
 
 {#snippet dateLine()}
@@ -845,41 +949,49 @@
         {@const info = describe(weather.code)}
         <span aria-hidden="true">·</span>
         <span class="wi" title={info.label}><WeatherIcon kind={info.kind} day={weather.day} /></span>
-        <span>{weather.temp}°</span>
+        <span>{weather.temp}°{weather.unit}</span>
     {/if}
 {/snippet}
 
 <main
     style:--below="{belowH}px"
     style:--align={side}
-    class={["shell", side && "side", !settings.logoShown && "no-logo", searchTucked && "no-search", idle && "idle", settled && "settled", bg !== "none" && "glass-children", !arrived && "waiting", entrance && "entrance"]}>
+    class={["shell", side && "side", !settings.logoShown && "no-logo", searchTucked && "no-search", settings.logoShown && settings.logo === "bigClock" && extras.clockVariant === "analog" && "analog-big", idle && "idle", settled && "settled", bg !== "none" && "glass-children", !arrived && "waiting", entrance && "entrance"]}>
     <!-- fixed box: both variants swap in place without moving the search -->
     {#if settings.logoShown}
-    <div class="logo" transition:pop>
+    <div class={["logo", settings.logo === "bigClock" && extras.clockVariant === "analog" && "analog-big"]} transition:pop>
         {#key settings.logo}
             <div class="logo-variant" transition:pop>
                 {#if settings.logo === "greeting"}
                     <div class="greeting">
-                        {@render Mark({ height: "40px" })}
-                        <p dir="auto">{greeting}</p>
+                        {@render Mark({ height: 40 })}
+                        <p dir="auto">{shownGreeting}</p>
                     </div>
                 {:else if settings.logo === "wordmark"}
-                    {@render Mark({ height: "44px", text: true })}
+                    {@render Mark({ height: 44, text: true })}
                 {:else if settings.logo === "clock"}
                     <div class="greeting">
-                        {@render Mark({ height: "40px" })}
+                        {#if extras.clockVariant === "analog"}
+                            <ClockFace {now} size={44} seconds={settings.seconds} />
+                        {:else}
+                            {@render Mark({ height: 40 })}
+                        {/if}
                         <div class="logo-clock">
-                            <p class="logo-time">{time}</p>
+                            <p class={["logo-time", `clock-${extras.clockVariant}`]}>{time}</p>
                             <span class="date-line">{@render dateLine()}</span>
                         </div>
                     </div>
                 {:else if settings.logo === "bigClock"}
                     <div class="big-clock">
                         <span class="date-line big-date">{@render dateLine()}</span>
-                        <span class="big-time">{time}</span>
+                        {#if extras.clockVariant === "analog"}
+                            <ClockFace {now} size={112} seconds={settings.seconds} />
+                        {:else}
+                            <span class={["big-time", `clock-${extras.clockVariant}`]}>{time}</span>
+                        {/if}
                     </div>
                 {:else}
-                    {@render Mark({ height: "56px" })}
+                    {@render Mark({ height: 56 })}
                 {/if}
             </div>
         {/key}
@@ -905,7 +1017,17 @@
             onfocus={emphasize}
         >
             {#snippet leading()}
-                <span class="search-icon">
+                <button
+                    type="button"
+                    class="search-icon search-icon-btn"
+                    aria-label={t("search_engine")}
+                    aria-expanded={engineMenuOpen}
+                    title={incognitoMode ? t("incognito_engine") : t("search_engine")}
+                    onclick={() => {
+                        engineMenuOpen = !engineMenuOpen;
+                        imgMenuOpen = false;
+                    }}
+                >
                     {#if bang?.siteOrigin}
                         <!-- same icons as the shortcuts: vector logos for popular services -->
                         {#key bang.siteOrigin}
@@ -916,12 +1038,76 @@
                     {:else}
                         <IconSearch />
                     {/if}
-                </span>
+                </button>
                 {#if bang}
                     <span id="search-service" class="service-name" transition:pop>{bang.service}</span>
                 {/if}
             {/snippet}
         </Input>
+
+        <div class="search-actions">
+            <button
+                type="button"
+                class={["sa-btn", "sa-img-btn", imgMenuOpen && "active"]}
+                aria-label={t("img_search")}
+                aria-expanded={imgMenuOpen}
+                title={t("img_search")}
+                onclick={() => {
+                    imgMenuOpen = !imgMenuOpen;
+                    engineMenuOpen = false;
+                }}
+            >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2" /><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg>
+            </button>
+            <button
+                type="button"
+                class={["sa-btn", "sa-ai-btn", extras.aiMode && "active"]}
+                aria-pressed={extras.aiMode}
+                aria-label={t("ai_mode")}
+                title={t("ai_mode_desc")}
+                onclick={() => {
+                    extras.aiMode = !extras.aiMode;
+                    saveExtras();
+                    searchInput?.focus();
+                }}
+            >
+                {t("ai_mode_short")}
+            </button>
+            <button
+                type="button"
+                class={["sa-btn", "sa-inc-btn", incognitoMode && "active"]}
+                aria-pressed={incognitoMode}
+                aria-label={t("incognito")}
+                title={t("incognito_desc")}
+                onclick={() => {
+                    incognitoMode = !incognitoMode;
+                    searchInput?.focus();
+                }}
+            >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5h18" /><path d="M5.5 10.5l1.6 -5.2a1.6 1.6 0 0 1 1.5 -1.1h6.8a1.6 1.6 0 0 1 1.5 1.1l1.6 5.2" /><circle cx="8" cy="15.5" r="2.75" /><circle cx="16" cy="15.5" r="2.75" /><path d="M10.75 15.5h2.5" /></svg>
+            </button>
+        </div>
+
+        {#if engineMenuOpen}
+            <EngineMenu
+                bind:settings
+                incognito={incognitoMode}
+                onclose={() => (engineMenuOpen = false)}
+                onpick={() => searchInput?.focus()}
+            />
+        {/if}
+
+        {#if imgMenuOpen}
+            <ImageSearchMenu
+                incognito={incognitoMode}
+                onclose={() => (imgMenuOpen = false)}
+                onError={showSearchNotice}
+            />
+        {/if}
+
+        {#if searchNotice}
+            <div class="search-notice" role="status">{searchNotice}</div>
+        {/if}
 
         {#if result}
             <div class="answer" aria-live="polite" transition:pop>{copied === result.value ? t("copied") : `= ${result.text}`}</div>
@@ -1066,18 +1252,34 @@
     </Button>
 </div>
 
+{#if arrived && !settings.quiet}
+    <WidgetHost />
+{/if}
+
+{#if paletteOpen}
+    <CommandPalette
+        bind:settings
+        onclose={() => (paletteOpen = false)}
+        onOpenSettings={openSettingsTab}
+        onReplayIntro={replayIntro}
+        onFocusSearch={() => searchInput?.focus()}
+    />
+{/if}
+
 {#if settingsOpen}
     {#await loadSettings() then { default: Settings }}
-        <Settings
-            bind:settings
-            {themeSource}
-            {weatherIssue}
-            {emphasize}
-            glass={bg !== "none"}
-            onclose={() => (settingsOpen = false)}
-            onaddshortcuts={() => (addingShortcuts = true)}
-            {replayIntro}
-        />
+        {#key settingsKey}
+            <Settings
+                bind:settings
+                {themeSource}
+                {weatherIssue}
+                {emphasize}
+                glass={bg !== "none"}
+                onclose={() => (settingsOpen = false)}
+                onaddshortcuts={() => (addingShortcuts = true)}
+                {replayIntro}
+            />
+        {/key}
     {/await}
 {/if}
 
@@ -1193,6 +1395,14 @@
         display: grid;
         place-items: center;
         height: 56px;
+    }
+
+    .logo.analog-big {
+        height: 112px;
+    }
+
+    .shell.analog-big {
+        --logo: 140px;
     }
 
     .logo-variant {
@@ -1402,9 +1612,52 @@
         border-radius: 6px;
     }
 
-    .weather:focus-visible {
+    .weather:focus-visible,
+    .cal-trigger:focus-visible {
         outline: 2px solid var(--primary);
         outline-offset: 2px;
+    }
+
+    button.cal-trigger,
+    button.weather-trigger {
+        all: unset;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 0;
+        height: auto;
+        font-size: inherit;
+        line-height: 1.25;
+        pointer-events: auto;
+        cursor: pointer;
+        border-radius: 7px;
+        /* override Prism's button:not(.card):not(.circle):has(svg) inline-start: 14px */
+        padding: 3px 7px !important;
+        margin: -3px -3px;
+        transition: background-color calc(0.15s * var(--motion, 1)), color calc(0.15s * var(--motion, 1));
+    }
+
+    button.cal-trigger:hover,
+    button.weather-trigger:hover {
+        color: var(--primary);
+        background-color: var(--helium-elevated-15);
+    }
+
+    .bar-analog {
+        display: inline-flex;
+        align-items: center;
+        line-height: 0;
+    }
+
+    .clock-bold {
+        font-weight: 700 !important;
+        letter-spacing: -0.03em;
+    }
+
+    .clock-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: -0.02em;
     }
 
     .datetime :global(.tooltip-anchor) {
@@ -1504,6 +1757,96 @@
 
     :global(:root[data-picture]) .search :global(.input-field:is(:hover, :focus-within)) {
         background-color: color-mix(in srgb, var(--background) calc(var(--halo) * 100%), var(--helium-elevated-10));
+    }
+
+    .search-icon-btn {
+        all: unset;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        padding: 4px !important;
+        margin: -4px;
+        border-radius: 8px;
+        color: inherit;
+        cursor: pointer;
+        transition: background-color calc(0.14s * var(--motion, 1)), color calc(0.14s * var(--motion, 1));
+    }
+    .search-icon-btn:hover {
+        color: var(--primary);
+        background-color: var(--helium-elevated-15);
+    }
+    .search-icon-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 1px;
+    }
+
+    .search :global(input[type="search"]) {
+        padding-inline-end: 108px !important;
+    }
+    .search :global(input[type="search"]::-webkit-search-cancel-button) {
+        display: none;
+    }
+
+    .search-actions {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        z-index: 2;
+    }
+
+    .sa-btn {
+        all: unset;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        height: 28px;
+        min-width: 28px;
+        padding: 0 7px !important;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--tertiary);
+        cursor: pointer;
+        transition: background-color calc(0.14s * var(--motion, 1)), color calc(0.14s * var(--motion, 1));
+    }
+    .sa-btn:hover {
+        color: var(--primary);
+        background-color: var(--helium-elevated-15);
+    }
+    .sa-btn.active {
+        color: var(--primary);
+        background-color: var(--helium-elevated-25);
+        box-shadow: inset 0 0 0 1px var(--helium-elevated-40);
+    }
+    .sa-btn.sa-inc-btn.active {
+        background-color: color-mix(in srgb, #7c3aed 28%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, #a78bfa 55%, transparent);
+    }
+    .sa-btn.sa-ai-btn.active {
+        background-color: color-mix(in srgb, var(--helium-blue, #3450d1) 28%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--helium-blue, #3450d1) 60%, transparent);
+    }
+    .sa-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 1px;
+    }
+
+    .search-notice {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 12px;
+        color: var(--destructive, #e5534b);
+        pointer-events: none;
     }
 
     /* out of flow, so the bar and shortcuts never move; the side follows the column */

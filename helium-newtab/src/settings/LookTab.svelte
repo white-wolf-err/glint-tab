@@ -9,6 +9,10 @@
     import Slider from "../Slider.svelte";
     import Swatches from "../Swatches.svelte";
     import BackgroundPicker from "./BackgroundPicker.svelte";
+    import BrandSettings from "../brand/BrandSettings.svelte";
+    import PolishControls from "../extras/PolishControls.svelte";
+    import { getBrowserMeta, resolveBrowserId } from "../brand/brands";
+    import { brandState } from "../brand/customBrand.svelte";
     import Section from "./Section.svelte";
     import List from "./List.svelte";
     import PermToggle from "./PermToggle.svelte";
@@ -34,6 +38,13 @@
         label: c,
         color: c,
     }));
+
+    const activeBrandId = $derived(
+        resolveBrowserId(settings.browserLogo, brandState.detected, brandState.hasCustomLogo),
+    );
+    const wordmarkLabel = $derived(
+        activeBrandId === "custom" ? t("custom") : getBrowserMeta(activeBrandId).shortName,
+    );
 </script>
 
 <BackgroundPicker bind:settings {emphasize} {advanced} />
@@ -41,15 +52,16 @@
 <Section title={t("appearance")}>
     <List>
         <Toggle bind:checked={settings.logoShown} onchange={emphasize} name={t("show_logo")} />
+        <BrandSettings bind:settings {emphasize} logoShown={settings.logoShown} />
+        <PolishControls {settings} {emphasize} part="brand" />
         {#if advanced && settings.logoShown}
             <div class="more" transition:grow>
-                <Toggle bind:checked={settings.chromeLogo} onchange={emphasize} name={t("chrome_logo")} desc={t("chrome_logo_desc")} />
                 <Row name={t("logo_text")} desc={t("next_to_the_mark")}>
                     <Segmented
                         small
                         options={[
                             { value: "greeting", label: t("greeting") },
-                            { value: "wordmark", label: settings.chromeLogo ? "Chrome" : "Helium" },
+                            { value: "wordmark", label: wordmarkLabel },
                             { value: "clock", label: t("clock") },
                             { value: "mark", label: t("none") },
                         ]}
@@ -76,6 +88,7 @@
                 {/if}
             </div>
         {/if}
+        <PolishControls {settings} {emphasize} part="clock" />
         <Row name={t("position")} desc={t("where_the_search_and")}>
             <Segmented
                 small
