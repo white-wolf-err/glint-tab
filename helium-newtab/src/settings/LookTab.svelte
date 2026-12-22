@@ -11,6 +11,7 @@
     import BackgroundPicker from "./BackgroundPicker.svelte";
     import BrandSettings from "../brand/BrandSettings.svelte";
     import PolishControls from "../extras/PolishControls.svelte";
+    import ThemePicker from "../extras/ThemePicker.svelte";
     import { getBrowserMeta, resolveBrowserId } from "../brand/brands";
     import { brandState } from "../brand/customBrand.svelte";
     import Section from "./Section.svelte";
@@ -136,6 +137,8 @@
         {/if}
     </List>
 </Section>
+
+<ThemePicker {emphasize} />
 
 <Section title={t("effects")}>
     <List>

@@ -5,6 +5,7 @@
     import { isFolder, type Settings, type Shortcut } from "../storage.svelte";
     import { BROWSER_LIST } from "../brand/brands";
     import { extras, saveExtras, type WidgetId } from "./extrasState.svelte";
+    import { selectTheme, themeState } from "./themes.svelte";
 
     type Props = {
         settings: Settings;
@@ -79,6 +80,22 @@
                 label: b.name,
                 hint: b.group === "os" ? t("brand_group_os") : t("brand_group_browsers"),
                 run: () => (settings.browserLogo = b.id),
+            });
+        }
+        list.push({
+            id: "theme:default",
+            group: t("theme"),
+            label: `${t("theme")}: ${t("default_tint")}`,
+            hint: themeState.activeId === "default" ? "Active" : undefined,
+            run: () => void selectTheme("default"),
+        });
+        for (const th of themeState.list) {
+            list.push({
+                id: `theme:${th.id}`,
+                group: t("theme"),
+                label: th.name,
+                hint: themeState.activeId === th.id ? "Active" : th.scheme,
+                run: () => void selectTheme(th.id),
             });
         }
         return list;

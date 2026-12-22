@@ -1,0 +1,23 @@
+{
+  "name": "Dracula",
+  "author": "Zeno Rocha",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#282a36",
+    "--background": "#282a36",
+    "--primary": "#f8f8f2",
+    "--secondary": "#d6d8e5",
+    "--tertiary": "#6272a4",
+    "--white": "#282a36",
+    "--helium-blue": "#bd93f9",
+    "--helium-blue-hover": "#ff79c6",
+    "--helium-blue-press": "#9580ff",
+    "--helium-elevated": "#bd93f9",
+    "--tooltip-bg": "#343746",
+    "--bg-gradient-start": "#21222c",
+    "--bg-gradient-end": "#44475a",
+    "--stars-top": "#191a21",
+    "--stars-bottom": "#3b3f54",
+    "--star-color": "#f8f8f2"
+  }
+}

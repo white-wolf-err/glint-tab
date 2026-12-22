@@ -1,0 +1,23 @@
+{
+  "name": "Brave Night",
+  "author": "shimmer-tab_brave",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#141418",
+    "--background": "#141418",
+    "--primary": "#f4f4f5",
+    "--secondary": "#a1a1aa",
+    "--tertiary": "#71717a",
+    "--white": "#141418",
+    "--helium-blue": "#fb542b",
+    "--helium-blue-hover": "#ff6d45",
+    "--helium-blue-press": "#d9411b",
+    "--helium-elevated": "#fb542b",
+    "--tooltip-bg": "#27272a",
+    "--bg-gradient-start": "#0f0f13",
+    "--bg-gradient-end": "#2b1917",
+    "--stars-top": "#09090b",
+    "--stars-bottom": "#27272a",
+    "--star-color": "#f4f4f5"
+  }
+}
