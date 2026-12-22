@@ -55,6 +55,19 @@ any browser vendor listed below.
 | `ubuntu` | Ubuntu | [Simple Icons `ubuntu.svg`](https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/ubuntu.svg) (CC0-1.0) | Tinted `#E95420` from `ubuntu.svg` | Trademark of Canonical Ltd. |
 | `cachyos` | CachyOS | [Simple Icons `cachyos.svg`](https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/cachyos.svg) (CC0-1.0) | [CachyOS-icons `Colored/CachyOS.svg`](https://raw.githubusercontent.com/CachyOS/CachyOS-icons/master/Colored/CachyOS.svg) | CachyOS project mark (`cachyos.org`); Inkscape metadata stripped, geometry preserved. |
 
+## Bundled Search Engine Logo Assets
+
+Search engine icons bundled inside `helium-newtab/src/extras/engineIcons.svelte.ts` (all local, no runtime fetches, no scripts). The same trademark and non-endorsement disclaimers above apply.
+
+| ID | Search Engine | Source | License & Trademark Owner |
+| --- | --- | --- | --- |
+| `google` | Google | [Wikimedia `Google_"G"_logo.svg`](https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg) | PD threshold / trademarked. Trademark of Google LLC. |
+| `duckduckgo` | DuckDuckGo | [SVGL `duckduckgo.svg`](https://svgl.app/library/duckduckgo.svg) (MIT) | Trademark of Duck Duck Go, Inc. |
+| `bing` | Microsoft Bing | [SVGL `bing.svg`](https://svgl.app/library/bing.svg) (MIT) | Trademark of Microsoft Corporation. |
+| `brave` | Brave Search | Reused from `helium-newtab/src/brand/brandIcons.ts` (`brave`) | Trademark of Brave Software, Inc. |
+| `ecosia` | Ecosia | [Simple Icons `ecosia.svg`](https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/ecosia.svg) (CC0-1.0, `#008009` on white disc) | Trademark of Ecosia GmbH. |
+| `startpage` | Startpage | [Simple Icons `startpage.svg`](https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/startpage.svg) (CC0-1.0, `#6563FF`) | Trademark of Startpage B.V. |
+
 ### Upstream Icon Collections
 - **Simple Icons** — <https://github.com/simple-icons/simple-icons> — CC0-1.0 Universal (`licenses/simple-icons-CC0-1.0.txt`). See Simple Icons' `DISCLAIMER.md` regarding trademarks and brand guidelines.
 - **SVGL** — <https://github.com/pheralb/svgl> — MIT License (`licenses/svgl-MIT.txt`; individual logos remain owned by their respective brands).

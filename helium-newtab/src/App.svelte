@@ -35,6 +35,8 @@
     import { extras, LOGO_SCALES, resolveLogoTint, saveExtras, inIncognitoContext, openSearchTarget } from "./extras/extrasState.svelte";
     import { initThemes, reapplyActiveTheme, themeState } from "./extras/themes.svelte";
     import EngineMenu from "./extras/EngineMenu.svelte";
+    import EngineIcon from "./extras/EngineIcon.svelte";
+    import { initEngineIcons } from "./extras/engineIcons.svelte";
     import ImageSearchMenu from "./extras/ImageSearchMenu.svelte";
     import WeatherPopup from "./extras/WeatherPopup.svelte";
     import MiniCalendar from "./extras/MiniCalendar.svelte";
@@ -387,6 +389,7 @@
 
     onMount(() => {
         void initBrand();
+        void initEngineIcons();
         load().then((s) => {
             settings = s;
             ready = true;
@@ -1059,7 +1062,12 @@
                     {:else if bang}
                         <IconBang />
                     {:else}
-                        <IconSearch />
+                        <EngineIcon
+                            engine={incognitoMode ? extras.incognitoEngine : settings.engine}
+                            incognito={incognitoMode}
+                            hasIncognitoCustomUrl={!!extras.incognitoCustomEngine}
+                            size={18}
+                        />
                     {/if}
                 </button>
                 {#if bang}

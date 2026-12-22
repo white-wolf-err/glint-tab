@@ -7,6 +7,7 @@
     import List from "../settings/List.svelte";
     import Section from "../settings/Section.svelte";
     import { extras, IMAGE_ENGINES, saveExtras, type ImageEngineId } from "./extrasState.svelte";
+    import CustomEngineIconControl from "./CustomEngineIconControl.svelte";
 
     const engineOptions = [
         { value: "browser", label: t("browser_default") },
@@ -47,6 +48,7 @@
                         spellcheck="false"
                     />
                 </Row>
+                <CustomEngineIconControl kind="incognito" />
             </div>
         {/if}
         <Row name={t("img_search_engine")}>

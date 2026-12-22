@@ -10,6 +10,7 @@
     import PermToggle from "./PermToggle.svelte";
     import CustomBangsSettings from "../extras/CustomBangsSettings.svelte";
     import SearchExtrasSettings from "../extras/SearchExtrasSettings.svelte";
+    import CustomEngineIconControl from "../extras/CustomEngineIconControl.svelte";
 
     let { settings = $bindable(), emphasize, advanced }: { settings: Settings; emphasize: () => void; advanced: boolean } = $props();
 
@@ -53,6 +54,7 @@
                     spellcheck="false"
                 />
             </Row>
+            <CustomEngineIconControl kind="normal" />
         </div>
     {/if}
     {#if !WEB}
