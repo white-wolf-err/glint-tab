@@ -2,7 +2,8 @@
     import { onMount } from "svelte";
     import { t } from "../i18n";
     import { pop } from "../motion";
-    import { ENGINES } from "../engines";
+    import { ENGINES, suggestEndpoint } from "../engines";
+    import { grantOrigin } from "../permissions.svelte";
     import type { Settings } from "../storage.svelte";
     import { extras, saveExtras, validateCustomBangUrl } from "./extrasState.svelte";
 
@@ -46,6 +47,14 @@
             saveExtras();
         } else {
             settings.engine = value;
+            if (settings.suggestions) {
+                const endpoint = suggestEndpoint(value);
+                if (endpoint) {
+                    void grantOrigin(endpoint).then((ok) => {
+                        if (!ok) settings.suggestions = false;
+                    });
+                }
+            }
         }
         onclose();
         onpick?.();
