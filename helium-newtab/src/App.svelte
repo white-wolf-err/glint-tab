@@ -33,6 +33,7 @@
     import { holdGreeting } from "./greetings";
     import enLocale from "./locales/en.json";
     import { extras, LOGO_SCALES, resolveLogoTint, saveExtras, inIncognitoContext, openSearchTarget } from "./extras/extrasState.svelte";
+    import { initThemes, reapplyActiveTheme, themeState } from "./extras/themes.svelte";
     import EngineMenu from "./extras/EngineMenu.svelte";
     import ImageSearchMenu from "./extras/ImageSearchMenu.svelte";
     import WeatherPopup from "./extras/WeatherPopup.svelte";
@@ -144,8 +145,19 @@
     // (wallpaper.svelte.ts). On load that happens right away; when switching, every color
     // eases over in step with the background reveal.
     const look = $derived(bg === "image" ? lookAt(settings.imageBlur) : null);
+    onMount(() => {
+        void initThemes();
+    });
     const mode: Forced = $derived(
-        look ? (look.light ? "light" : "dark") : bg === "stars" || bg === "weather" ? "dark" : null,
+        themeState.activeData
+            ? themeState.activeData.scheme
+            : look
+              ? look.light
+                  ? "light"
+                  : "dark"
+              : bg === "stars" || bg === "weather"
+                ? "dark"
+                : null,
     );
     const root = document.documentElement;
     const picture = (on: typeof look) => {
@@ -174,7 +186,11 @@
             // a new picture may flip the scheme: ease that too
             forceScheme(next, ms(switching ? 1100 : 600));
             picture(nextLook);
-            if (settings.browserTheme && refreshBrowserTheme()) themeVersion++;
+            if (themeState.activeData) {
+                reapplyActiveTheme();
+            } else if (settings.browserTheme && refreshBrowserTheme()) {
+                themeVersion++;
+            }
         };
         // a frame later, so the outgoing wallpaper has captured its own colors first
         if (switching) requestAnimationFrame(apply);
@@ -808,11 +824,11 @@
         onintroend={() => bgSwitched && shimmer?.emphasize()}
     >
         {#if bg === "shimmer"}
-            {#key `${themeVersion}:${introRun}:${glRun}`}
+            {#key `${themeVersion}:${themeState.version}:${introRun}:${glRun}`}
                 <GradientShimmer
                     bind:this={shimmer}
                     background
-                    intro={replaying || (settings.intro && settings.effects !== "performance" && themeVersion === 0 && glRun === 0 && !bgSwitched)}
+                    intro={replaying || (settings.intro && settings.effects !== "performance" && themeVersion === 0 && themeState.version === 0 && glRun === 0 && !bgSwitched)}
                     class="bg"
                 />
             {/key}

@@ -513,5 +513,14 @@
     "img_search_url": "Image URL",
     "img_search_err_url": "Enter a valid http(s) image URL",
     "img_search_local_hint": "Local files and screenshots have no public upload API — open the official upload page below:",
-    "img_search_open_upload": "Open {name} upload page"
+    "img_search_open_upload": "Open {name} upload page",
+    "theme": "Theme",
+    "theme_custom_file": "Custom theme file",
+    "theme_custom_desc": "Load a .json theme, or edit dist/themes/*.json with Auto-reload",
+    "theme_watching": "Watching {name}",
+    "theme_watch": "Watch file…",
+    "theme_stop": "Stop",
+    "theme_reload": "Reload",
+    "theme_auto_reload": "Auto-reload theme",
+    "theme_auto_reload_desc": "Polls the active themes/*.json file every 2s"
 }

@@ -1,0 +1,23 @@
+{
+  "name": "One Dark",
+  "author": "Atom",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#282c34",
+    "--background": "#282c34",
+    "--primary": "#abb2bf",
+    "--secondary": "#9da5b4",
+    "--tertiary": "#6f7787",
+    "--white": "#282c34",
+    "--helium-blue": "#61afef",
+    "--helium-blue-hover": "#56b6c2",
+    "--helium-blue-press": "#c678dd",
+    "--helium-elevated": "#61afef",
+    "--tooltip-bg": "#323842",
+    "--bg-gradient-start": "#21252b",
+    "--bg-gradient-end": "#353b45",
+    "--stars-top": "#1b1f24",
+    "--stars-bottom": "#323842",
+    "--star-color": "#e6efff"
+  }
+}

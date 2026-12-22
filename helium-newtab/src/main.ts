@@ -7,8 +7,10 @@ import "./pointer";
 import App from "./App.svelte";
 import { applyCachedBrowserTheme } from "./theme";
 import { applyCachedFavicon } from "./brand/customBrand.svelte";
+import { applyCachedTheme } from "./extras/themes.svelte";
 
 applyCachedBrowserTheme();
+applyCachedTheme();
 applyCachedFavicon();
 
 mount(App, { target: document.getElementById("app")! });

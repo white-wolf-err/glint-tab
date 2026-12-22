@@ -1,0 +1,23 @@
+{
+  "name": "Rosé Pine",
+  "author": "Rosé Pine",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#191724",
+    "--background": "#191724",
+    "--primary": "#e0def4",
+    "--secondary": "#c5c0df",
+    "--tertiary": "#908caa",
+    "--white": "#191724",
+    "--helium-blue": "#c4a7e7",
+    "--helium-blue-hover": "#ebbcba",
+    "--helium-blue-press": "#9ccfd8",
+    "--helium-elevated": "#c4a7e7",
+    "--tooltip-bg": "#26233a",
+    "--bg-gradient-start": "#13111c",
+    "--bg-gradient-end": "#26233a",
+    "--stars-top": "#13111c",
+    "--stars-bottom": "#312c49",
+    "--star-color": "#f6c177"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Everforest Dark",
+  "author": "sainnhe",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#2d353b",
+    "--background": "#2d353b",
+    "--primary": "#d3c6aa",
+    "--secondary": "#c5b99e",
+    "--tertiary": "#859289",
+    "--white": "#2d353b",
+    "--helium-blue": "#a7c080",
+    "--helium-blue-hover": "#83c092",
+    "--helium-blue-press": "#7fbbb3",
+    "--helium-elevated": "#a7c080",
+    "--tooltip-bg": "#343f44",
+    "--bg-gradient-start": "#232a2e",
+    "--bg-gradient-end": "#3d484d",
+    "--stars-top": "#232a2e",
+    "--stars-bottom": "#3d484d",
+    "--star-color": "#d3c6aa"
+  }
+}
