@@ -522,5 +522,7 @@
     "theme_stop": "Stop",
     "theme_reload": "Reload",
     "theme_auto_reload": "Auto-reload theme",
-    "theme_auto_reload_desc": "Polls the active themes/*.json file every 2s"
+    "theme_auto_reload_desc": "Polls the active themes/*.json file every 2s",
+    "custom_engine_icon": "Search icon",
+    "custom_engine_icon_removed": "Custom search icon removed"
 }

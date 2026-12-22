@@ -6,6 +6,8 @@
     import { grantOrigin } from "../permissions.svelte";
     import type { Settings } from "../storage.svelte";
     import { extras, saveExtras, validateCustomBangUrl } from "./extrasState.svelte";
+    import EngineIcon from "./EngineIcon.svelte";
+    import CustomEngineIconControl from "./CustomEngineIconControl.svelte";
 
     let {
         settings = $bindable(),
@@ -121,7 +123,15 @@
                 class={["eng-item", current === opt.value && "active"]}
                 onclick={() => pick(opt.value)}
             >
-                <span>{opt.label}</span>
+                <span class="eng-label">
+                    <EngineIcon
+                        engine={opt.value}
+                        {incognito}
+                        hasIncognitoCustomUrl={!!extras.incognitoCustomEngine}
+                        size={15}
+                    />
+                    <span>{opt.label}</span>
+                </span>
                 {#if current === opt.value}
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10 -10" /></svg>
                 {/if}
@@ -139,6 +149,7 @@
                 aria-label={t("custom_engine")}
                 spellcheck="false"
             />
+            <CustomEngineIconControl kind={incognito ? "incognito" : "normal"} compact />
             <div class="custom-row">
                 <span class="custom-hint">{t("custom_engine_url")}</span>
                 <button type="submit" class="save-btn">{t("save")}</button>
@@ -156,7 +167,7 @@
         top: calc(100% + 8px);
         left: 0;
         z-index: 20;
-        width: min(328px, calc(100vw - 32px));
+        width: min(348px, calc(100vw - 32px));
         padding: 8px;
         border-radius: 16px;
         background: var(--background);
@@ -201,6 +212,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 6px;
         width: 100%;
         min-height: 0;
         padding: 7px 10px !important;
@@ -209,6 +221,19 @@
         color: var(--secondary);
         cursor: pointer;
         transition: background-color calc(0.14s * var(--motion, 1)), color calc(0.14s * var(--motion, 1));
+    }
+
+    .eng-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .eng-label > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .eng-item:hover,
