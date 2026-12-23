@@ -125,7 +125,7 @@
                 <span
                     class="tinted custom-tint"
                     style:background-color={tint}
-                    style:mask-image="url({brandState.customLogo})"
+                    style:mask-image={`url("${brandState.customLogo}")`}
                 ></span>
             {:else}
                 <BrowserLogo
@@ -157,7 +157,7 @@
             <span
                 class={["tinted", opaque && "app"]}
                 style:background-color={tint}
-                style:mask-image="url({mask})"
+                style:mask-image={`url("${mask}")`}
                 style:transform={transform}
                 transition:fade={{ duration: 250 }}
             ></span>

@@ -1,11 +1,10 @@
 import { COLOR_SVG_STRINGS } from "../brand/brandIcons";
-import { encodeSvgDataUrl } from "../brand/brands";
+import { encodeSvgDataUrl, isSafeDataImage } from "../brand/brands";
+import { idbGetMany, idbRun, processImageUpload, readLs, writeLs } from "../brand/customBrand.svelte";
 import { t } from "../i18n";
+import { loadCached } from "../storage.svelte";
+import { extras, inIncognitoContext } from "./extrasState.svelte";
 
-const DB = "shimmer-tab";
-const STORE = "kv";
-const MAX_INPUT_BYTES = 2 * 1024 * 1024;
-const MAX_SVG_RAW_BYTES = 64 * 1024;
 const MAX_ICON_PX = 128;
 const MIRROR_LIMIT = 200 * 1024;
 
@@ -14,26 +13,6 @@ export type EngineIconKind = "normal" | "incognito";
 const KIND_CFG: Record<EngineIconKind, { idbKey: string; mirrorKey: string }> = {
     normal: { idbKey: "engine:icon", mirrorKey: "engine-icon-mirror" },
     incognito: { idbKey: "engine:incognitoIcon", mirrorKey: "engine-incognito-icon-mirror" },
-};
-
-const ALLOWED_MIMES = new Set([
-    "image/png",
-    "image/jpeg",
-    "image/webp",
-    "image/svg+xml",
-    "image/x-icon",
-    "image/vnd.microsoft.icon",
-    "image/gif",
-]);
-
-const EXT_MIME: Record<string, string> = {
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".webp": "image/webp",
-    ".svg": "image/svg+xml",
-    ".ico": "image/x-icon",
-    ".gif": "image/gif",
 };
 
 // Local bundled official search engine logos (no runtime fetches, no scripts).
@@ -87,53 +66,20 @@ const ENGINE_ICON_URLS: Record<string, string> = Object.fromEntries(
         .map(([id, svg]) => [id, encodeSvgDataUrl(svg)]),
 );
 
-function readLs(key: string): string | null {
-    try {
-        return localStorage.getItem(key);
-    } catch {
-        return null;
-    }
-}
-
-function writeLs(key: string, value: string | null) {
-    try {
-        if (value === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, value);
-    } catch {}
-}
-
-function openDb(): Promise<IDBDatabase> {
-    return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
-
-async function idbRun<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-    const db = await openDb();
-    try {
-        return await new Promise<T>((resolve, reject) => {
-            const req = work(db.transaction(STORE, mode).objectStore(STORE));
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
-        });
-    } finally {
-        db.close();
-    }
-}
-
-const isSafeDataImage = (s: string | null): s is string => typeof s === "string" && s.startsWith("data:image/");
-
 function saveMirror(kind: EngineIconKind, dataUrl: string | null) {
     const { mirrorKey } = KIND_CFG[kind];
     if (dataUrl && dataUrl.length <= MIRROR_LIMIT) writeLs(mirrorKey, dataUrl);
     else writeLs(mirrorKey, null);
 }
 
-const initialNormal = readLs(KIND_CFG.normal.mirrorKey);
-const initialIncognito = readLs(KIND_CFG.incognito.mirrorKey);
+const cachedSettings = loadCached();
+const isIncognito = inIncognitoContext();
+const needNormalMirror =
+    cachedSettings.engine === "custom" ||
+    (isIncognito && extras.incognitoEngine === "custom" && !extras.incognitoCustomEngine);
+const needIncognitoMirror = isIncognito && extras.incognitoEngine === "custom";
+const initialNormal = needNormalMirror ? readLs(KIND_CFG.normal.mirrorKey) : null;
+const initialIncognito = needIncognitoMirror ? readLs(KIND_CFG.incognito.mirrorKey) : null;
 
 export const engineIcons = $state<Record<EngineIconKind, string | null>>({
     normal: isSafeDataImage(initialNormal) ? initialNormal : null,
@@ -161,134 +107,32 @@ export function resolveEngineIconSrc(
 let initialized = false;
 const revs: Record<EngineIconKind, number> = { normal: 0, incognito: 0 };
 
-/** Loads persisted custom search engine icons from IndexedDB. */
+/** Loads persisted custom search engine icons from IndexedDB in a single transaction. */
 export async function initEngineIcons() {
     if (initialized) return;
     initialized = true;
     const startNormal = revs.normal;
     const startIncognito = revs.incognito;
-    const [normal, incognito] = await Promise.all([
-        idbRun<string | undefined>("readonly", (s) => s.get(KIND_CFG.normal.idbKey)).catch(() => undefined),
-        idbRun<string | undefined>("readonly", (s) => s.get(KIND_CFG.incognito.idbKey)).catch(() => undefined),
+    const [normal, incognito] = await idbGetMany([KIND_CFG.normal.idbKey, KIND_CFG.incognito.idbKey]).catch(() => [
+        undefined,
+        undefined,
     ]);
     if (revs.normal === startNormal) {
-        const valid = isSafeDataImage(normal ?? null) ? normal! : null;
+        const valid = isSafeDataImage(normal) ? normal : null;
         engineIcons.normal = valid;
         saveMirror("normal", valid);
     }
     if (revs.incognito === startIncognito) {
-        const valid = isSafeDataImage(incognito ?? null) ? incognito! : null;
+        const valid = isSafeDataImage(incognito) ? incognito : null;
         engineIcons.incognito = valid;
         saveMirror("incognito", valid);
     }
 }
 
-function bytesToBase64(bytes: Uint8Array): string {
-    let bin = "";
-    const chunk = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunk) {
-        bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
-    }
-    return btoa(bin);
-}
-
-function readAsDataUrl(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => (typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("read")));
-        reader.onerror = () => reject(reader.error ?? new Error("read"));
-        reader.readAsDataURL(file);
-    });
-}
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-    return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error("decode"));
-        img.src = src;
-    });
-}
-
-function inferMime(file: File): string | null {
-    const type = file.type.split(";")[0].trim().toLowerCase();
-    if (type) return ALLOWED_MIMES.has(type) ? type : null;
-    const lower = file.name.toLowerCase();
-    for (const [ext, mime] of Object.entries(EXT_MIME)) {
-        if (lower.endsWith(ext)) return mime;
-    }
-    return null;
-}
-
-function rasterize(img: HTMLImageElement): string | null {
-    const nw = img.naturalWidth;
-    const nh = img.naturalHeight;
-    if (!nw || !nh) return null;
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    const side = Math.min(MAX_ICON_PX, Math.max(nw, nh));
-    canvas.width = side;
-    canvas.height = side;
-    const scale = Math.min(side / nw, side / nh);
-    const w = nw * scale;
-    const h = nh * scale;
-    ctx.drawImage(img, (side - w) / 2, (side - h) / 2, w, h);
-    return canvas.toDataURL("image/png");
-}
-
 /** Validates, normalizes, and saves a custom search engine icon locally. Returns an error string or null. */
 export async function setEngineIcon(kind: EngineIconKind, file: File): Promise<string | null> {
-    const mime = inferMime(file);
-    if (!mime) return t("brand_invalid_format");
-    if (file.size === 0) return t("not_an_image");
-    if (file.size > MAX_INPUT_BYTES) return t("brand_image_too_big");
-
-    let dataUrl: string | null = null;
-    if (mime === "image/svg+xml" && file.size <= MAX_SVG_RAW_BYTES) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-        if (!/<svg[\s>]/i.test(text)) return t("not_an_image");
-        const candidate = `data:image/svg+xml;base64,${bytesToBase64(bytes)}`;
-        try {
-            await loadImage(candidate);
-            dataUrl = candidate;
-        } catch {
-            return t("not_an_image");
-        }
-    } else {
-        const objUrl = URL.createObjectURL(file);
-        try {
-            const img = await loadImage(objUrl);
-            if (mime === "image/gif") {
-                const raw = await readAsDataUrl(file);
-                if (isSafeDataImage(raw)) dataUrl = raw;
-            } else {
-                try {
-                    dataUrl = rasterize(img);
-                } catch {
-                    dataUrl = null;
-                }
-                if (!dataUrl && file.size <= 128 * 1024) {
-                    const raw = await readAsDataUrl(file);
-                    if (isSafeDataImage(raw)) dataUrl = raw;
-                }
-            }
-        } catch {
-            if ((mime === "image/x-icon" || mime === "image/vnd.microsoft.icon") && file.size <= 128 * 1024) {
-                try {
-                    const raw = await readAsDataUrl(file);
-                    const normalized = raw.replace(/^data:[^;,]+/, `data:${mime}`);
-                    if (isSafeDataImage(normalized)) dataUrl = normalized;
-                } catch {}
-            }
-        } finally {
-            URL.revokeObjectURL(objUrl);
-        }
-    }
-
-    if (!dataUrl || !isSafeDataImage(dataUrl)) return t("not_an_image");
+    const { dataUrl, error } = await processImageUpload(file, { maxPx: MAX_ICON_PX, square: true });
+    if (!dataUrl) return error ?? t("not_an_image");
 
     const rev = ++revs[kind];
     try {

@@ -2,6 +2,7 @@ import {
     buildFaviconDataUrl,
     detectBrowserAsync,
     detectBrowserSync,
+    isSafeDataImage,
     resolveBrowserId,
     type BrowserId,
     type LogoStyle,
@@ -45,7 +46,7 @@ const EXT_MIME: Record<string, string> = {
 
 export type BrandImageKind = "logo" | "favicon";
 
-function readLs(key: string): string | null {
+export function readLs(key: string): string | null {
     try {
         return localStorage.getItem(key);
     } catch {
@@ -53,7 +54,7 @@ function readLs(key: string): string | null {
     }
 }
 
-function writeLs(key: string, value: string | null) {
+export function writeLs(key: string, value: string | null) {
     try {
         if (value === null) localStorage.removeItem(key);
         else localStorage.setItem(key, value);
@@ -70,7 +71,7 @@ function openDb(): Promise<IDBDatabase> {
     });
 }
 
-async function idbRun<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export async function idbRun<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const db = await openDb();
     try {
         return await new Promise<T>((resolve, reject) => {
@@ -83,18 +84,40 @@ async function idbRun<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore)
     }
 }
 
+/** Reads multiple keys from the shared IndexedDB store in a single readonly transaction. */
+export async function idbGetMany(keys: readonly string[]): Promise<(unknown | undefined)[]> {
+    if (!keys.length) return [];
+    const db = await openDb();
+    try {
+        return await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE, "readonly");
+            const store = tx.objectStore(STORE);
+            const results = new Array<unknown | undefined>(keys.length);
+            tx.oncomplete = () => resolve(results);
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error ?? new Error("aborted"));
+            for (let i = 0; i < keys.length; i++) {
+                const req = store.get(keys[i]);
+                req.onsuccess = () => {
+                    results[i] = req.result;
+                };
+            }
+        });
+    } finally {
+        db.close();
+    }
+}
+
 function saveMirror(kind: BrandImageKind, dataUrl: string | null) {
     const { mirrorKey, mirrorLimit } = KIND_CFG[kind];
     if (dataUrl && dataUrl.length <= mirrorLimit) writeLs(mirrorKey, dataUrl);
     else writeLs(mirrorKey, null);
 }
 
-const isSafeDataImage = (s: string | null): s is string => typeof s === "string" && s.startsWith("data:image/");
-
 const cachedSettings = loadCached();
 const initialDetected = detectBrowserSync();
-const rawLogoMirror = readLs(KIND_CFG.logo.mirrorKey);
-const rawFaviconMirror = readLs(KIND_CFG.favicon.mirrorKey);
+const rawLogoMirror = cachedSettings.browserLogo === "custom" ? readLs(KIND_CFG.logo.mirrorKey) : null;
+const rawFaviconMirror = cachedSettings.faviconMode === "custom" ? readLs(KIND_CFG.favicon.mirrorKey) : null;
 const initialLogo = isSafeDataImage(rawLogoMirror) ? rawLogoMirror : null;
 const initialFavicon = isSafeDataImage(rawFaviconMirror) ? rawFaviconMirror : null;
 
@@ -149,7 +172,14 @@ let lastFaviconHref: string | null | undefined = undefined;
 
 /** Synchronously applies the mirrored favicon href before Svelte mounts. */
 export function applyCachedFavicon() {
-    const cached = readLs(MIRROR_FAVICON_HREF);
+    let cached: string | null = null;
+    if (cachedSettings.faviconMode === "custom") {
+        cached = initialFavicon;
+    } else if (cachedSettings.browserLogo === "custom" && initialLogo) {
+        cached = initialLogo;
+    } else {
+        cached = readLs(MIRROR_FAVICON_HREF);
+    }
     if (!isSafeDataImage(cached)) return;
     lastFaviconHref = cached;
     setFaviconLink(cached);
@@ -162,21 +192,24 @@ export function syncBrandState(settings: Pick<Settings, "browserLogo" | "logoSty
     if (brandState.style !== settings.logoStyle) brandState.style = settings.logoStyle;
 }
 
-/** Updates the page `<link rel="icon">` and mirrors compact data URLs for frame-0 painting. */
+/** Updates the page `<link rel="icon">` and mirrors compact built-in data URLs for frame-0 painting. */
 export function applyFavicon(settings: Pick<Settings, "browserLogo" | "logoStyle" | "faviconMode">) {
     const activeId = resolveBrowserId(settings.browserLogo, brandState.detected, brandState.hasCustomLogo);
     let href: string | null = null;
+    let mirroredInKind = false;
     if (settings.faviconMode === "custom" && brandState.customFavicon) {
         href = brandState.customFavicon;
+        mirroredInKind = href.length <= KIND_CFG.favicon.mirrorLimit;
     } else if (activeId === "custom" && brandState.customLogo) {
         href = brandState.customLogo;
+        mirroredInKind = href.length <= KIND_CFG.logo.mirrorLimit;
     } else if (activeId !== "custom") {
         href = buildFaviconDataUrl(activeId, settings.logoStyle);
     }
     if (href === lastFaviconHref) return;
     lastFaviconHref = href;
     setFaviconLink(href);
-    if (href && href.length <= KIND_CFG.favicon.mirrorLimit) writeLs(MIRROR_FAVICON_HREF, href);
+    if (!mirroredInKind && href && href.length <= KIND_CFG.favicon.mirrorLimit) writeLs(MIRROR_FAVICON_HREF, href);
     else writeLs(MIRROR_FAVICON_HREF, null);
 }
 
@@ -190,21 +223,20 @@ export async function initBrand() {
     const startLogoRev = revs.logo;
     const startFaviconRev = revs.favicon;
 
-    const loadIdb = Promise.all([
-        idbRun<string | undefined>("readonly", (s) => s.get(KIND_CFG.logo.idbKey)).catch(() => undefined),
-        idbRun<string | undefined>("readonly", (s) => s.get(KIND_CFG.favicon.idbKey)).catch(() => undefined),
-    ]).then(([logo, favicon]) => {
-        if (revs.logo === startLogoRev) {
-            const valid = isSafeDataImage(logo ?? null) ? logo! : null;
-            setImageState("logo", valid);
-            saveMirror("logo", valid);
-        }
-        if (revs.favicon === startFaviconRev) {
-            const valid = isSafeDataImage(favicon ?? null) ? favicon! : null;
-            setImageState("favicon", valid);
-            saveMirror("favicon", valid);
-        }
-    });
+    const loadIdb = idbGetMany([KIND_CFG.logo.idbKey, KIND_CFG.favicon.idbKey])
+        .catch(() => [undefined, undefined])
+        .then(([logo, favicon]) => {
+            if (revs.logo === startLogoRev) {
+                const valid = isSafeDataImage(logo) ? logo : null;
+                setImageState("logo", valid);
+                saveMirror("logo", valid);
+            }
+            if (revs.favicon === startFaviconRev) {
+                const valid = isSafeDataImage(favicon) ? favicon : null;
+                setImageState("favicon", valid);
+                saveMirror("favicon", valid);
+            }
+        });
 
     const refineDetect = detectBrowserAsync()
         .then((id) => {
@@ -253,7 +285,16 @@ function inferMime(file: File): string | null {
     return null;
 }
 
-function rasterize(img: HTMLImageElement, kind: BrandImageKind): string | null {
+export type ImageUploadOptions = {
+    maxPx: number;
+    square?: boolean;
+    webpFallback?: boolean;
+};
+
+function rasterize(
+    img: HTMLImageElement,
+    { maxPx, square = false, webpFallback = false }: ImageUploadOptions,
+): string | null {
     const nw = img.naturalWidth;
     const nh = img.naturalHeight;
     if (!nw || !nh) return null;
@@ -262,8 +303,8 @@ function rasterize(img: HTMLImageElement, kind: BrandImageKind): string | null {
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    if (kind === "favicon") {
-        const side = Math.min(MAX_FAVICON_PX, Math.max(nw, nh));
+    if (square) {
+        const side = Math.min(maxPx, Math.max(nw, nh));
         canvas.width = side;
         canvas.height = side;
         const scale = Math.min(side / nw, side / nh);
@@ -273,36 +314,39 @@ function rasterize(img: HTMLImageElement, kind: BrandImageKind): string | null {
         return canvas.toDataURL("image/png");
     }
 
-    const scale = Math.min(1, MAX_LOGO_PX / Math.max(nw, nh));
+    const scale = Math.min(1, maxPx / Math.max(nw, nh));
     canvas.width = Math.max(1, Math.round(nw * scale));
     canvas.height = Math.max(1, Math.round(nh * scale));
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
     const png = canvas.toDataURL("image/png");
-    if (png.length <= 256 * 1024) return png;
+    if (!webpFallback || png.length <= 256 * 1024) return png;
     const webp = canvas.toDataURL("image/webp", 0.92);
     return webp.startsWith("data:image/webp") && webp.length < png.length ? webp : png;
 }
 
-/** Validates, normalizes, and saves a custom logo or favicon image locally. Returns an error message or null. */
-export async function setCustomImage(kind: BrandImageKind, file: File): Promise<string | null> {
+/** Validates, normalizes, and encodes an uploaded image file to a safe data URL. */
+export async function processImageUpload(
+    file: File,
+    opts: ImageUploadOptions,
+): Promise<{ dataUrl?: string; error?: string }> {
     const mime = inferMime(file);
-    if (!mime) return t("brand_invalid_format");
-    if (file.size === 0) return t("not_an_image");
-    if (file.size > MAX_INPUT_BYTES) return t("brand_image_too_big");
+    if (!mime) return { error: t("brand_invalid_format") };
+    if (file.size === 0) return { error: t("not_an_image") };
+    if (file.size > MAX_INPUT_BYTES) return { error: t("brand_image_too_big") };
 
     let dataUrl: string | null = null;
 
     if (mime === "image/svg+xml" && file.size <= MAX_SVG_RAW_BYTES) {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-        if (!/<svg[\s>]/i.test(text)) return t("not_an_image");
+        if (!/<svg[\s>]/i.test(text)) return { error: t("not_an_image") };
         const candidate = `data:image/svg+xml;base64,${bytesToBase64(bytes)}`;
         try {
             await loadImage(candidate);
             dataUrl = candidate;
         } catch {
-            return t("not_an_image");
+            return { error: t("not_an_image") };
         }
     } else {
         const objUrl = URL.createObjectURL(file);
@@ -314,7 +358,7 @@ export async function setCustomImage(kind: BrandImageKind, file: File): Promise<
                 if (isSafeDataImage(raw)) dataUrl = raw;
             } else {
                 try {
-                    dataUrl = rasterize(img, kind);
+                    dataUrl = rasterize(img, opts);
                 } catch {
                     dataUrl = null;
                 }
@@ -337,7 +381,16 @@ export async function setCustomImage(kind: BrandImageKind, file: File): Promise<
         }
     }
 
-    if (!dataUrl || !isSafeDataImage(dataUrl)) return t("not_an_image");
+    if (!dataUrl || !isSafeDataImage(dataUrl)) return { error: t("not_an_image") };
+    return { dataUrl };
+}
+
+/** Validates, normalizes, and saves a custom logo or favicon image locally. Returns an error message or null. */
+export async function setCustomImage(kind: BrandImageKind, file: File): Promise<string | null> {
+    const opts: ImageUploadOptions =
+        kind === "favicon" ? { maxPx: MAX_FAVICON_PX, square: true } : { maxPx: MAX_LOGO_PX, webpFallback: true };
+    const { dataUrl, error } = await processImageUpload(file, opts);
+    if (!dataUrl) return error ?? t("not_an_image");
 
     const rev = ++revs[kind];
     try {
