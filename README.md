@@ -4,35 +4,66 @@
 
 # Glint Tab
 
-A community fork of [**Shimmer Tab**](https://github.com/dmitthedazed/shimmer-tab) by Dmytrii Savin, adding **official Chromium browser logos** (Brave, Brave Origin, Chrome, Chromium, Edge, Vivaldi, Opera, Opera GX, Arc, Helium), **dynamic tab favicons**, and **custom logo & favicon uploads** while keeping upstream merge compatibility intact.
+A customizable new tab extension for Chromium browsers — forked from [**Shimmer Tab**](https://github.com/dmitthedazed/shimmer-tab) by Dmytrii Savin.
+
+Adds **10 browser & 9 OS logo presets**, **dynamic tab favicons**, **custom image uploads**, **12 built-in themes + hot-reloadable `themes/` loader**, **active search engine logos & modes**, **custom bangs**, **optional widgets**, and a **`Ctrl+K` command palette** — with zero analytics and zero extra permissions.
 
 [![Fork of dmitthedazed/shimmer-tab](https://img.shields.io/badge/fork_of-dmitthedazed%2Fshimmer--tab-5c6bc0?style=flat-square&logo=github)](https://github.com/dmitthedazed/shimmer-tab)
-[![Browsers: Brave & Chromium](https://img.shields.io/badge/browsers-Brave_%7C_Brave_Origin_%7C_Chromium-fb542b?style=flat-square)](previews/browser-logos.png)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-lightgrey?style=flat-square)](LICENSE)
+[![Fork changes](https://img.shields.io/badge/changelog-FORK__CHANGES.md-3450d1?style=flat-square)](FORK_CHANGES.md)
 
-> **Upstream Fork Notice:** Modified from [dmitthedazed/shimmer-tab](https://github.com/dmitthedazed/shimmer-tab) on December 19, 2026 under GPL-3.0. Looking for the original Helium-focused release on the Chrome Web Store? Visit [the upstream repository](https://github.com/dmitthedazed/shimmer-tab).
+> **Upstream Fork Notice:** Glint Tab is a community fork modified from [dmitthedazed/shimmer-tab](https://github.com/dmitthedazed/shimmer-tab) (commit `5ebf380`, v`1.4.1`) under **GPL-3.0**. The focused browser-logos subset was submitted upstream via [`feat/browser-logos`](https://github.com/white-wolf-err/glint-tab/tree/feat/browser-logos). Looking for the original Helium-focused release on the Chrome Web Store? Visit [the upstream repository](https://github.com/dmitthedazed/shimmer-tab).
 
-<img src="previews/brave-hero.png" alt="Glint Tab running in Brave Origin with the Brave logo, starfield wallpaper, search bar, and brave://settings shortcut tile">
+<img src="previews/glint/hero.png" alt="Glint Tab running Tokyo Night Storm with the Brave logo, Google G inside the search bar, image/AI/Incognito controls, and brave://settings tile">
 
 </div>
 
-## What's New in This Fork
+## What's New in Glint Tab
 
-- **10 Official Chromium Browser Logos.** Choose from **Brave**, **Brave Origin**, **Helium**, **Google Chrome**, **Chromium**, **Microsoft Edge**, **Vivaldi**, **Opera**, **Opera GX**, or **Arc** — all bundled locally with zero runtime icon fetches and zero extra permissions.
-- **Automatic Browser Detection.** Detects Brave (via `navigator.brave.isBrave()` and Client Hints), Edge, Opera, Opera GX, Vivaldi, Chromium, and Chrome automatically on load without overwriting your saved `"auto"` preference.
-  - *Note:* Privacy-hardened or UA-masked browsers (such as Helium, Arc, or masked Vivaldi) share Chrome identifiers, and Brave Origin shares Brave identifiers — pick any mark manually in **Settings → Look → Browser logo** whenever you like.
-- **Monochrome & Full-Color Styles.** Switch between clean `currentColor` monochrome marks that adapt to any light/dark wallpaper and authentic full-color browser logos (including matching internal shortcut tiles for `brave://`, `chrome://`, `helium://`, `edge://`, `vivaldi://`, `opera://`, and `arc://` pages).
-- **Dynamic Tab Favicons.** Keeps `<link rel="icon">` in sync with your selected browser (adaptive dark/light SVG in monochrome, official mark in color) — or set an independent favicon image. Synchronous `localStorage` mirroring paints the tab icon on frame 0 with no Helium flash.
-- **Custom Logo & Favicon Uploads.** Upload your own **PNG, SVG, WebP, JPG, GIF, or ICO** image (up to 2 MB) for the new-tab logo and/or tab favicon. Stored locally in IndexedDB with Undo support when removed, never synced or uploaded.
+See [`FORK_CHANGES.md`](FORK_CHANGES.md) for the complete file-by-file breakdown from upstream `5ebf380`.
+
+### Browser & OS Logos, Dynamic Favicons, and Custom Uploads
+- **10 Chromium browser presets:** Helium, Brave, Brave Origin, Google Chrome, Chromium, Microsoft Edge, Vivaldi, Opera, Opera GX, and Arc — bundled locally with zero runtime fetches.
+- **9 OS / distro presets:** Linux (Tux), FreeBSD, Windows, macOS, Android, Arch Linux, Debian, Ubuntu, and CachyOS.
+- **Auto-detection:** Uses `navigator.brave?.isBrave()`, `userAgentData.brands`, and UA fallbacks without overwriting `"auto"` in saved settings. *(Helium, Arc, and masked Vivaldi share Chrome IDs; Brave Origin shares Brave IDs — pick manually whenever you want.)*
+- **Monochrome & full-color styles:** Adaptive `currentColor` marks or official full-color icons across the greeting/wordmark/clock and internal shortcut tiles (`brave://`, `chrome://`, `helium://`, `edge://`, `vivaldi://`, `opera://`, `arc://`).
+- **Dynamic tab favicon & custom uploads:** Keeps `<link rel="icon">` synced on frame 0 via `localStorage` mirroring. Upload custom **PNG, SVG (≤64 KB), WebP, JPG, GIF, or ICO** images (up to 2 MB) for the logo and/or favicon — stored locally in IndexedDB with Undo on remove.
 
 <p align="center">
-  <img src="previews/browser-logos.png" alt="All 10 built-in Chromium browser logos in Glint Tab: Brave, Brave Origin, Helium, Chrome, Chromium, Edge, Vivaldi, Opera, Opera GX, and Arc">
+  <img src="previews/browser-logos.png" alt="Built-in Chromium browser logos in Glint Tab">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><b>Light & Dark Brand Settings (Simple Mode)</b><br><img src="previews/brand-settings.png" alt="Appearance settings showing Auto (Brave), Logo style, Custom logo, and Tab favicon controls in light and dark mode"></td>
-    <td width="50%"><b>Custom Logo & Custom Tab Favicon</b><br><img src="previews/custom-brand.png" alt="Custom uploaded SVG logo and PNG favicon rendered live alongside the Settings panel"></td>
+    <td width="50%"><b>Brand & Favicon Settings (Light / Dark)</b><br><img src="previews/brand-settings.png" alt="Brand settings showing browser logo, style, and tab favicon controls"></td>
+    <td width="50%"><b>Custom Logo & Custom Tab Favicon</b><br><img src="previews/custom-brand.png" alt="Custom uploaded SVG logo and PNG favicon rendered live"></td>
+  </tr>
+</table>
+
+### Themes & Live Hot Reload
+- **12 built-in presets** (+ Default): **Brave Night**, **Catppuccin Latte** (light), **Catppuccin Mocha**, **Dracula**, **Everforest Dark**, **Gruvbox Dark**, **Kanagawa Wave**, **Nord**, **One Dark**, **Rosé Pine**, **Solarized Dark**, and **Tokyo Night Storm**.
+- **Drop-in `themes/*.json` loader:** Edit files under [`themes/`](themes/) with schema validation and live hot reload via Vite HMR (`pnpm dev`), **Auto-reload** (2s poll, paused while hidden), or **Watch file…** (File System Access API, with `.json` upload fallback). See [`themes/README.md`](themes/README.md).
+
+### Search Bar, Engine Icons & Modes
+- **Active search engine logo:** Shows the active engine's bundled local icon (**Google**, **DuckDuckGo**, **Bing**, **Brave**, **Ecosia**, **Startpage**) in the search box, keeping the generic magnifying lens for **Browser default**.
+- **Clickable engine switcher:** Click the leading search icon to switch engines or set an inline **Custom** `%s` URL — plus upload/replace/remove a **custom search icon** (separate normal & Incognito slots). Checks host permission before requesting autocomplete suggestions.
+- **Image search, Google AI Mode & Incognito:** Direct URL reverse image search (plus one-click upload-page links) for **Google Lens**, **Bing Visual Search**, **Yandex Images**, and **TinEye**; opt-in **AI** mode (`udm=50`); and an **Incognito** toggle that launches searches in a new Incognito window with its own engine.
+- **Custom bangs:** Define local `!trigger` shortcuts with `%s` URLs and Undo on remove.
+
+### Widgets, Popups, Command Palette & Polish
+- **4 optional draggable/resizable widgets:** **Notes**, **Pomodoro** timer, **Todo** checklist, and **World Clock** (all off by default).
+- **Minimal weather & calendar popups:** Click the weather pill for current stats, sunrise/sunset, 6-hour forecast, and 5-day high/low bars (Open-Meteo, cached locally), or click the date for a mini calendar.
+- **Command palette (`Ctrl+K` / `Cmd+K`):** Jump to shortcuts, custom bangs, Settings tabs, actions, widgets, logos, and themes.
+- **Logo, greeting & clock tweaks:** Logo size (`S`/`M`/`L`), monochrome logo tint swatches, greeting style (`All` / `Calm` / `Custom`), and clock variants (`Minimal` / `Bold` / `Mono` / `Analog`).
+
+<table>
+  <tr>
+    <td width="50%"><b>Theme Picker (12 Presets + Custom Files)</b><br><img src="previews/glint/themes.png" alt="Settings Look tab showing the Theme picker grid on Tokyo Night Storm"></td>
+    <td width="50%"><b>Active Search Engine Logo & Dropdown</b><br><img src="previews/glint/search-menu.png" alt="Search box showing Google G logo and dropdown with all engine icons"></td>
+  </tr>
+  <tr>
+    <td><b>Command Palette (Ctrl+K)</b><br><img src="previews/glint/command-palette.png" alt="Command palette showing shortcuts, actions, and settings navigation"></td>
+    <td><b>Optional Widgets (Nord Theme)</b><br><img src="previews/glint/widgets.png" alt="Nord theme with Todo, Pomodoro, Notes, and World Clock widgets"></td>
   </tr>
 </table>
 
@@ -40,13 +71,12 @@ A community fork of [**Shimmer Tab**](https://github.com/dmitthedazed/shimmer-ta
 
 Everything from upstream [Shimmer Tab](https://github.com/dmitthedazed/shimmer-tab) works out of the box:
 
-- **Wallpapers.** Prism's animated shimmer, a starfield with cursor parallax, a live sky following your city's weather and time of day, or your own pictures and GIFs with smooth crossfades, blur, dim, and adaptive picture colors.
-- **Search with bangs.** `!yt lofi`, `cats !w`, with autocomplete from Helium's catalog. Start typing anywhere on the page.
-- **Shortcuts with sharp icons.** Vector logos for ~600 services via svgl, site app icons for the rest, optically scaled, with folders, single-color tint, and drag-to-reorder.
-- **Widgets & Greetings.** Most visited, recently closed, date & time, weather, inline math & unit conversions, and local-clock greetings.
-- **Focus mode, Layout, Effects & Speed.** Left/center/right alignment, Speed / Balanced / Beauty effects slider, 0.5×–2× animation speed, Simple/Advanced settings, Undo toast, and JSON export/import.
+- **Wallpapers:** Prism's animated shimmer, cursor-parallax starfield, live weather sky, and custom pictures/GIFs with crossfades, blur, dim, and adaptive colors.
+- **Bangs & math:** `!yt lofi`, `cats !w` with autocomplete from Helium's catalog, plus inline math & unit conversions.
+- **Shortcuts & folders:** Vector logos for ~600 services via svgl, site app icons, single-color tint, drag-to-reorder, most visited, and recently closed.
+- **Performance & polish:** Left/center/right alignment, Focus mode, Speed / Balanced / Beauty effects slider, 0.5×–2× animation speed, Simple/Advanced settings, Undo toast, and JSON backup import/export (still imports legacy `shimmer-tab` backups).
 
-No account, no analytics, no server of its own. See [PRIVACY.md](PRIVACY.md).
+No account, no analytics, no server of its own. See [`PRIVACY.md`](PRIVACY.md).
 
 <div align="center">
   <img src="previews/gifs/warp.gif" alt="Opening a tab on the starfield: dropping out of hyperspace">
@@ -71,10 +101,6 @@ No account, no analytics, no server of its own. See [PRIVACY.md](PRIVACY.md).
   </tr>
 </table>
 
-<p align="center">
-  <img src="previews/settings.png" alt="Settings in light and dark, simple by default">
-</p>
-
 ## Install & Build from Source
 
 > [!IMPORTANT]
@@ -93,38 +119,28 @@ Load the unpacked extension in your Chromium browser:
 3. Click **Load unpacked** and select `helium-newtab/dist`.
 
 > [!NOTE]
-> For **Browser colors**, turn on **Allow access to file URLs** in the extension's details. Glint Tab reads theme policies from `/etc/chromium/policies/` when present, or lets you choose an accent color manually.
+> - For **Browser colors**, turn on **Allow access to file URLs** in the extension's details.
+> - For the **Incognito** search toggle to open Incognito windows directly, enable **Allow in Incognito** in the extension's details.
 
 <details>
-<summary>Other build & capture scripts</summary>
+<summary>Other scripts & repo layout</summary>
 
 | Command | Purpose |
 | --- | --- |
+| `pnpm dev` | Dev server with live HMR for `themes/*.json` |
 | `pnpm build:web` | Build the standalone web version into `helium-newtab/dist-web` |
 | `pnpm icons:refresh` | Update the shortcut vector logo catalog from svgl |
 | `pnpm bangs:refresh` | Update the bundled bang catalog |
 | `pnpm pages` | Build the web version into `gh-pages` (`--push` to publish) |
-| `scripts/record-clips.sh` | Record upstream showcase clips via headless Helium |
-| `scripts/clips-to-gifs.sh` | Convert recorded frames into README GIFs |
-| `scripts/settings-shots.sh` | Rebuild `previews/settings.png` |
+
+Fork additions live primarily in [`helium-newtab/src/brand/`](helium-newtab/src/brand/), [`helium-newtab/src/extras/`](helium-newtab/src/extras/), and [`themes/`](themes/) so upstream merges stay straightforward. See [`FORK_CHANGES.md`](FORK_CHANGES.md).
 
 </details>
-
-<details>
-<summary>Upstream fork structure & merge friendliness</summary>
-
-To keep future merges from `dmitthedazed/shimmer-tab` painless, all new browser logo SVGs, detection rules, custom image storage, and Settings UI live in self-contained modules under [`helium-newtab/src/brand/`](helium-newtab/src/brand/), with minimal surgical hooks in upstream files (`storage.svelte.ts`, `main.ts`, `App.svelte`, `SiteIcon.svelte`, `LookTab.svelte`, `DataTab.svelte`, `open.ts`, `updates.ts`, `locales/en.json`).
-
-</details>
-
-## Translations
-
-Every UI string lives in [`helium-newtab/src/locales/en.json`](helium-newtab/src/locales/en.json) (inherited translations come from upstream's [Crowdin](https://crowdin.com) setup, with untranslated strings falling back to English at runtime).
 
 ## Credits & Third-Party Notices
 
 ### Upstream Project
-- **[Shimmer Tab](https://github.com/dmitthedazed/shimmer-tab)** by **Dmytrii Savin** (GPL-3.0) — this repository is a fork modified on **2026-12-19**.
+- **[Shimmer Tab](https://github.com/dmitthedazed/shimmer-tab)** by **Dmytrii Savin** (GPL-3.0) — Glint Tab is forked from commit `5ebf380` (v`1.4.1`).
 - [Helium Prism](https://github.com/imputnet/helium-prism) (GPL-3.0) for the UI components
 - Starfield after [ErrorZeros' Helium New Tab](https://github.com/ErrorZeros/Helium-New-Tab-by-ErrorZeros)
 - Bang resolver from [exsesx/helium-new-tab](https://github.com/exsesx/helium-new-tab) (MIT)
@@ -132,14 +148,14 @@ Every UI string lives in [`helium-newtab/src/locales/en.json`](helium-newtab/src
 - Shortcut logos via [svgl](https://svgl.app), trademarks of their owners
 - Weather by [Open-Meteo](https://open-meteo.com), sky rendered with [Atmosphere](https://github.com/takustaqu/atmosphere) (MIT)
 
-### Browser Logo Assets & Trademarks
-- Monochrome browser marks from [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0-1.0 dataset license; [`licenses/simple-icons-CC0-1.0.txt`](licenses/simple-icons-CC0-1.0.txt)).
-- Full-color browser marks from [SVGL](https://github.com/pheralb/svgl) (MIT dataset license; [`licenses/svgl-MIT.txt`](licenses/svgl-MIT.txt)), Wikimedia Commons (`edge-logo-MIT.txt`), and existing Helium/Chrome components.
-- **Vivaldi** artwork is licensed under **[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)** ([`licenses/CC-BY-4.0.txt`](licenses/CC-BY-4.0.txt)) and credited to **Vivaldi Technologies** ([vivaldi.com/press](https://vivaldi.com/press/)).
+### Bundled Logo Assets & Trademarks
+- Monochrome browser, OS, and search engine marks from [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0-1.0 dataset license; [`licenses/simple-icons-CC0-1.0.txt`](licenses/simple-icons-CC0-1.0.txt)).
+- Full-color marks from [SVGL](https://github.com/pheralb/svgl) (MIT dataset license; [`licenses/svgl-MIT.txt`](licenses/svgl-MIT.txt)), Wikimedia Commons (`edge-logo-MIT.txt`), CachyOS-icons, and existing Helium/Chrome components.
+- **Vivaldi** artwork is licensed under **[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)** ([`licenses/CC-BY-4.0.txt`](licenses/CC-BY-4.0.txt)) and credited to **Vivaldi Technologies**.
 - **Chromium** artwork incorporates material created and shared by Google under **[CC-BY-2.5](https://creativecommons.org/licenses/by/2.5/)** ([`licenses/CC-BY-2.5.txt`](licenses/CC-BY-2.5.txt)).
 - Full per-asset provenance, license texts, and trademark attributions are documented in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`licenses/`](licenses).
 
-**Trademark & Non-Affiliation Disclaimer:** Under GPL-3.0 §7(e), no trademark rights are granted by this repository's software license. All browser names and marks belong to their respective owners (Brave Software, Inc., Google LLC, Microsoft Corporation, Vivaldi Technologies, Opera Norway AS, The Browser Company of New York Inc., and the Helium project) and are bundled strictly for nominative identification. This fork is **not affiliated with, sponsored by, or endorsed by** any browser vendor or the upstream project.
+**Trademark & Non-Affiliation Disclaimer:** Under GPL-3.0 §7(e), no trademark rights are granted by this repository's software license. All browser, OS, and search engine names and marks belong to their respective owners and are included strictly for nominative identification. Glint Tab is **not affiliated with, sponsored by, or endorsed by** any browser/OS vendor, search provider, or the upstream project.
 
 ## License
 

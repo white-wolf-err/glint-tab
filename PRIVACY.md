@@ -10,7 +10,8 @@ Glint Tab is modified from [Shimmer Tab](https://github.com/dmitthedazed/shimmer
   them between your own devices if you use browser sync. A copy is kept in local storage so
   the page draws correctly on its first frame.
 - **Your wallpaper picture or GIF** is stored in this browser only (IndexedDB, plus a few brightness numbers measured from it in localStorage); it is never uploaded or synced.
-- **Your custom logo and favicon images** (optional) are stored in this browser only (IndexedDB, plus a localStorage mirror for instant first-frame painting); they are never uploaded or synced. Built-in browser logos are bundled locally with no network requests or extra permissions.
+- **Your custom logo, favicon, and search engine icons** (optional) are stored in this browser only (IndexedDB, plus compact localStorage mirrors for instant first-frame painting); they are never uploaded or synced. Built-in browser, OS, and search engine logos are bundled locally with no network requests or extra permissions.
+- **Optional widgets, themes, and search preferences** (`shimmer-extras-v1`, `shimmer-theme-active-v1`, and optional File System Access watched-theme handles in `shimmer-themes-db`) stay in this browser only.
 - **Icon, weather and top sites caches** are kept in local storage on your device.
 - **Most visited sites** (optional) are read from your browser with the `topSites` API and
   only shown on the page. They are never sent anywhere.
@@ -27,7 +28,9 @@ The page talks to third parties only to show what you asked for:
 | "Icons for every site" is turned on | The websites in your shortcuts and most visited list | A normal request for the site's page, web app manifest and icon files, without cookies |
 | "Check for updates" is turned on (on by default only when installed from the zip, off for store installs) | [GitHub](https://github.com) (releases API) | A plain request for the latest release of this extension, at most once a day; no cookies or identifiers |
 | You search | The search engine you chose in settings (your browser's default unless you pick another), or the site of a bang you used | Your search text, the same as searching from the address bar |
-| "Suggestions" is turned on (off by default) | The suggestion service of the engine you chose | What you type in the search bar, after a short pause, without cookies |
+| "Suggestions" is turned on (off by default) | The suggestion service of the engine you chose | What you type in the search bar, after a short pause, without cookies (only if host permission is granted) |
+| You toggle **AI** mode and submit a search | Google (`google.com/search?udm=50`) | Your search query, only when toggled on |
+| You submit an image search | The engine you picked (Google Lens, Bing Visual Search, Yandex Images, or TinEye) | The image URL you entered (or opens the engine's official upload page for local files) |
 
 These requests are made only from your browser, directly to those services. Their own
 privacy policies apply to them.
