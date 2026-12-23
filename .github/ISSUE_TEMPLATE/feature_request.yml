@@ -6,6 +6,6 @@ body:
     id: idea
     attributes:
       label: Idea
-      description: What should Shimmer Tab do? Sketches and references welcome.
+      description: What should Glint Tab do? Sketches and references welcome.
     validations:
       required: true

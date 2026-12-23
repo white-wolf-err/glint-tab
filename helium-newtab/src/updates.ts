@@ -1,6 +1,6 @@
 // Update notices: after the extension was updated (no network, a link to its release), and
 // optionally a daily look at GitHub's latest release for those who install the zip by hand.
-const REPO = "white-wolf-err/shimmer-tab_brave";
+const REPO = "white-wolf-err/glint-tab";
 const SEEN = "seen-version";
 const CHECKED = "update-checked";
 const DISMISSED = "update-dismissed";

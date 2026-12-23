@@ -100,7 +100,7 @@
             <Link href="https://github.com/dmitthedazed/shimmer-tab">{t("upstream")}</Link>
         </Row>
         <Row name={t("fork_title")} desc={t("fork_desc")}>
-            <Link href="https://github.com/white-wolf-err/shimmer-tab_brave">{t("fork_source")}</Link>
+            <Link href="https://github.com/white-wolf-err/glint-tab">{t("fork_source")}</Link>
         </Row>
     </List>
 </Section>
