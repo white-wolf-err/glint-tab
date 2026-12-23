@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="previews/icon.png" width="112" alt="Shimmer Tab icon">
+<img src="previews/icon.png" width="112" alt="Glint Tab icon">
 
-# Shimmer Tab — Brave & Chromium Edition
+# Glint Tab
 
 A community fork of [**Shimmer Tab**](https://github.com/dmitthedazed/shimmer-tab) by Dmytrii Savin, adding **official Chromium browser logos** (Brave, Brave Origin, Chrome, Chromium, Edge, Vivaldi, Opera, Opera GX, Arc, Helium), **dynamic tab favicons**, and **custom logo & favicon uploads** while keeping upstream merge compatibility intact.
 
@@ -12,7 +12,7 @@ A community fork of [**Shimmer Tab**](https://github.com/dmitthedazed/shimmer-ta
 
 > **Upstream Fork Notice:** Modified from [dmitthedazed/shimmer-tab](https://github.com/dmitthedazed/shimmer-tab) on December 19, 2026 under GPL-3.0. Looking for the original Helium-focused release on the Chrome Web Store? Visit [the upstream repository](https://github.com/dmitthedazed/shimmer-tab).
 
-<img src="previews/brave-hero.png" alt="Shimmer Tab running in Brave Origin with the Brave logo, starfield wallpaper, search bar, and brave://settings shortcut tile">
+<img src="previews/brave-hero.png" alt="Glint Tab running in Brave Origin with the Brave logo, starfield wallpaper, search bar, and brave://settings shortcut tile">
 
 </div>
 
@@ -26,7 +26,7 @@ A community fork of [**Shimmer Tab**](https://github.com/dmitthedazed/shimmer-ta
 - **Custom Logo & Favicon Uploads.** Upload your own **PNG, SVG, WebP, JPG, GIF, or ICO** image (up to 2 MB) for the new-tab logo and/or tab favicon. Stored locally in IndexedDB with Undo support when removed, never synced or uploaded.
 
 <p align="center">
-  <img src="previews/browser-logos.png" alt="All 10 built-in Chromium browser logos in Shimmer Tab: Brave, Brave Origin, Helium, Chrome, Chromium, Edge, Vivaldi, Opera, Opera GX, and Arc">
+  <img src="previews/browser-logos.png" alt="All 10 built-in Chromium browser logos in Glint Tab: Brave, Brave Origin, Helium, Chrome, Chromium, Edge, Vivaldi, Opera, Opera GX, and Arc">
 </p>
 
 <table>
@@ -93,7 +93,7 @@ Load the unpacked extension in your Chromium browser:
 3. Click **Load unpacked** and select `helium-newtab/dist`.
 
 > [!NOTE]
-> For **Browser colors**, turn on **Allow access to file URLs** in the extension's details. Shimmer Tab reads theme policies from `/etc/chromium/policies/` when present, or lets you choose an accent color manually.
+> For **Browser colors**, turn on **Allow access to file URLs** in the extension's details. Glint Tab reads theme policies from `/etc/chromium/policies/` when present, or lets you choose an accent color manually.
 
 <details>
 <summary>Other build & capture scripts</summary>
