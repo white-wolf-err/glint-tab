@@ -41,8 +41,9 @@
 - **Custom bangs (`CustomBangsSettings.svelte`):** Add/remove custom `!trigger` search shortcuts with `%s` URL validation and Undo.
 - **Logo, greeting & clock polish (`PolishControls.svelte`, `ClockFace.svelte`):** Logo size (`S`/`M`/`L`), monochrome logo tint swatches, greeting style (`All` / `Calm` / `Custom`), and clock variants (`Minimal` / `Bold` / `Mono` / `Analog`).
 
-### 5. Fork Branding, Attribution & Legal (`README.md`, `PRIVACY.md`, `THIRD_PARTY_NOTICES.md`, `licenses/`)
+### 5. Fork Branding, Hardening, Attribution & Legal (`README.md`, `PRIVACY.md`, `THIRD_PARTY_NOTICES.md`, `licenses/`)
 - Renamed extension display name to **Glint Tab** across all 30 `_locales/*/messages.json` files, `package.json`, `updates.ts`, `backup.svelte.ts` (still imports legacy `shimmer-tab` backups), `DataTab.svelte`, GitHub templates/workflows, and `store-assets.sh`.
+- **Audit hardening & theme persistence (`2c1a4ec`, `57a2e47`):** Tightened `isSafeDataImage()` regex and quoted `mask-image` URLs, batched IndexedDB reads into single transactions (`idbGetMany()`), gated `localStorage` mirror reads to active `custom` modes, closed theme handle DB connections cleanly, and prevented `clearBrowserTheme()`/`syncTheme()` from overwriting active custom themes across tab reloads.
 - Preserved GPL-3.0 license, upstream credits to **Shimmer Tab** / Dmytrii Savin, and bundled license texts under `licenses/` (`CC-BY-2.5`, `CC-BY-4.0`, `edge-logo-MIT`, `simple-icons-CC0-1.0`, `svgl-MIT`) plus full provenance and trademark notices in `THIRD_PARTY_NOTICES.md`.
 
 ---

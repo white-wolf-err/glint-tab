@@ -43,7 +43,16 @@ Built-in browser & OS logos · dynamic tab favicons · custom uploads · 12 them
 
 ---
 
-## Install & Build from Source
+## Install
+
+### Option A — Download a Release (Recommended)
+
+1. Download `glint-tab-*.zip` from the [**latest GitHub Release**](https://github.com/white-wolf-err/glint-tab/releases/latest) and unzip it to a permanent folder.
+2. Open `brave://extensions` (or `chrome://`, `helium://`, `edge://extensions`).
+3. Toggle on **Developer mode**.
+4. Click **Load unpacked** and select the unzipped folder.
+
+### Option B — Build from Source
 
 > [!IMPORTANT]
 > Use **`pnpm`** (not `npm`) when installing dependencies so the required `patchedDependencies` in [`helium-newtab/pnpm-workspace.yaml`](helium-newtab/pnpm-workspace.yaml) are applied cleanly.
@@ -55,11 +64,7 @@ pnpm install
 pnpm build
 ```
 
-Then load it in Brave, Chrome, Helium, Edge, Vivaldi, Opera, or Arc:
-
-1. Open `brave://extensions` (or `chrome://`, `helium://`, `edge://extensions`).
-2. Toggle on **Developer mode**.
-3. Click **Load unpacked** and select `helium-newtab/dist`.
+Then follow steps 2–4 above and select `helium-newtab/dist`.
 
 > [!TIP]
 > - Turn on **Allow access to file URLs** in the extension details if you want upstream **Browser colors** on unmanaged browsers.
