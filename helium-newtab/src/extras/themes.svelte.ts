@@ -271,24 +271,34 @@ async function saveHandle(handle: FileSystemFileHandle | null) {
     const db = await openDb();
     if (!db) return;
     try {
-        const tx = db.transaction(DB_STORE, "readwrite");
-        if (handle) tx.objectStore(DB_STORE).put(handle, HANDLE_KEY);
-        else tx.objectStore(DB_STORE).delete(HANDLE_KEY);
-    } catch {}
+        await new Promise<void>((resolve) => {
+            const tx = db.transaction(DB_STORE, "readwrite");
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+            tx.onabort = () => resolve();
+            if (handle) tx.objectStore(DB_STORE).put(handle, HANDLE_KEY);
+            else tx.objectStore(DB_STORE).delete(HANDLE_KEY);
+        });
+    } catch {
+    } finally {
+        db.close();
+    }
 }
 
 async function loadHandle(): Promise<FileSystemFileHandle | null> {
     const db = await openDb();
     if (!db) return null;
-    return new Promise((resolve) => {
-        try {
+    try {
+        return await new Promise<FileSystemFileHandle | null>((resolve) => {
             const req = db.transaction(DB_STORE, "readonly").objectStore(DB_STORE).get(HANDLE_KEY);
             req.onsuccess = () => resolve((req.result as FileSystemFileHandle) ?? null);
             req.onerror = () => resolve(null);
-        } catch {
-            resolve(null);
-        }
-    });
+        });
+    } catch {
+        return null;
+    } finally {
+        db.close();
+    }
 }
 
 async function readWatchedFile(force = false) {
@@ -392,7 +402,7 @@ function syncPoll() {
 /** Called once on app mount to hydrate the themes list, handle, polling, and dev HMR. */
 export async function initThemes() {
     await loadThemeIndex();
-    const handle = await loadHandle();
+    const handle = themeState.activeId === "local" || !!themeState.watchingName ? await loadHandle() : null;
     if (handle) {
         try {
             const qp = await (

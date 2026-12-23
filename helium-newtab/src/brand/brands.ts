@@ -142,6 +142,13 @@ export function encodeSvgDataUrl(svg: string): string {
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
+const SAFE_DATA_IMAGE_RE =
+    /^data:image\/(?:(?:png|jpe?g|webp|gif|x-icon|vnd\.microsoft\.icon|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}|svg\+xml,(?:[A-Za-z0-9\-_.!~*'()]|%[0-9A-Fa-f]{2})+)$/;
+
+/** Validates that a cached or uploaded image URL is a well-formed data:image/* payload. */
+export const isSafeDataImage = (s: unknown): s is string =>
+    typeof s === "string" && SAFE_DATA_IMAGE_RE.test(s);
+
 /**
  * Builds an SVG data URL for <link rel="icon">.
  * Returns null for Helium monochrome so ./favicon.svg is reused directly.
