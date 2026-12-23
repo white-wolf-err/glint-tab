@@ -2,8 +2,8 @@
 import { t } from "./i18n";
 import { countLinks, defaults, normalize, parseShortcuts, type Settings } from "./storage.svelte";
 
-const FORMAT = "shimmer-tab";
-const OLD_FORMATS = ["helium-prism-newtab"];
+const FORMAT = "glint-tab";
+const OLD_FORMATS = ["shimmer-tab", "helium-prism-newtab"];
 
 /** downloads the settings as a file; returns the note to show */
 export function exportSettings(settings: Settings) {
@@ -11,7 +11,7 @@ export function exportSettings(settings: Settings) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `shimmer-tab-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `glint-tab-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return t("saved_to_your_downloads");

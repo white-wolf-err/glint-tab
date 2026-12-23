@@ -54,4 +54,4 @@ for advertising, credit scoring or anything unrelated to drawing your new tab pa
 
 ## Contact
 
-Questions or issues for this fork: [github.com/white-wolf-err/shimmer-tab_brave/issues](https://github.com/white-wolf-err/shimmer-tab_brave/issues) (upstream: [github.com/dmitthedazed/shimmer-tab](https://github.com/dmitthedazed/shimmer-tab))
+Questions or issues for this fork: [github.com/white-wolf-err/glint-tab/issues](https://github.com/white-wolf-err/glint-tab/issues) (upstream: [github.com/dmitthedazed/shimmer-tab](https://github.com/dmitthedazed/shimmer-tab))

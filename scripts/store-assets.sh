@@ -40,7 +40,7 @@ for tile in small:440x280 marquee:1400x560; do
 done
 
 # upload zip
-rm -f "$OUT"/shimmer-tab-*.zip
+rm -f "$OUT"/glint-tab-*.zip
 version=$(node -p "require('$APP/dist/manifest.json').version")
-(cd "$APP/dist" && zip -qr "$OUT/shimmer-tab-$version.zip" .)
+(cd "$APP/dist" && zip -qr "$OUT/glint-tab-$version.zip" .)
 ls -la "$OUT"

@@ -29,6 +29,6 @@ body:
   - type: input
     id: version
     attributes:
-      label: Shimmer Tab version
-      description: From helium://extensions
+      label: Glint Tab version
+      description: From brave://extensions, chrome://extensions, or helium://extensions
       placeholder: 1.1.1

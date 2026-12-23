@@ -32,8 +32,8 @@ jobs:
               run: |
                   pnpm build
                   version=$(node -p "require('./package.json').version")
-                  echo "ZIP=shimmer-tab-$version.zip" >> "$GITHUB_ENV"
-                  (cd dist && zip -qr "../shimmer-tab-$version.zip" .)
+                  echo "ZIP=glint-tab-$version.zip" >> "$GITHUB_ENV"
+                  (cd dist && zip -qr "../glint-tab-$version.zip" .)
 
             - name: Attach zip to the release
               if: github.event_name == 'release'
