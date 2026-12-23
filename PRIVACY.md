@@ -1,8 +1,8 @@
 # Privacy policy
 
-_Shimmer Tab (Brave & Chromium Fork), last updated December 19, 2026_
+_Glint Tab (fork of Shimmer Tab), last updated December 23, 2026_
 
-This fork is modified from [Shimmer Tab](https://github.com/dmitthedazed/shimmer-tab) to add built-in browser logos (Brave, Brave Origin, Chrome, Chromium, Edge, Vivaldi, Opera, Opera GX, Arc) and custom logo/favicon images. Shimmer Tab replaces your browser's new tab page. It has no account, no analytics, no ads and no server of its own. Nothing you do on the page is sent to the developer.
+Glint Tab is modified from [Shimmer Tab](https://github.com/dmitthedazed/shimmer-tab) to add built-in browser/OS logos, custom logo and favicon images, themes, search engine icons/modes, custom bangs, and optional widgets. Glint Tab replaces your browser's new tab page. It has no account, no analytics, no ads and no server of its own. Nothing you do on the page is sent to the developer.
 
 ## What stays in your browser
 

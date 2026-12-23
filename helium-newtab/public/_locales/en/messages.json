@@ -1,11 +1,11 @@
 {
     "name": {
-        "message": "Shimmer Tab for Helium"
+        "message": "Glint Tab"
     },
     "short_name": {
-        "message": "Shimmer Tab"
+        "message": "Glint Tab"
     },
     "description": {
-        "message": "A Helium-styled new tab page: flowing wallpapers, bangs with autocomplete and crisp shortcut icons."
+        "message": "A customizable new tab page forked from Shimmer Tab: browser and OS logos, themes, custom icons, bangs, and optional widgets."
     }
 }
