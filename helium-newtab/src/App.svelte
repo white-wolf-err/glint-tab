@@ -178,7 +178,7 @@
     $effect(() => setMotionSpeed(motionSpeed()));
     forceScheme(mode);
     picture(look);
-    if (settings.browserTheme || (settings.pictureColors && bg === "image")) refreshBrowserTheme();
+    if (!themeState.activeData && (settings.browserTheme || (settings.pictureColors && bg === "image"))) refreshBrowserTheme();
     let darkBg = bg;
     $effect(() => {
         const switching = bg !== darkBg;
@@ -361,6 +361,11 @@
     async function syncTheme() {
         // a quicker later run (the next picture already) wins over a slow earlier one
         const run = ++themeRun;
+        if (themeState.activeData) {
+            themeSource = null;
+            reapplyActiveTheme();
+            return;
+        }
         const seed = pictureUrl ? await pictureSeed(pictureUrl) : null;
         if (run !== themeRun) return;
         if (!settings.browserTheme) {
@@ -465,10 +470,15 @@
 
     $effect(() => {
         if (!ready) return;
+        // keep custom themes intact instead of letting clearBrowserTheme/syncTheme overwrite them
+        const customTheme = !!themeState.activeData;
         // the picture is read first so a switch of pictures re-runs this even with browser colors on
         const on = !!pictureUrl || settings.browserTheme;
         const run = async () => {
-            if (on) {
+            if (customTheme) {
+                themeSource = null;
+                reapplyActiveTheme();
+            } else if (on) {
                 await syncTheme();
             } else {
                 themeSource = null;
