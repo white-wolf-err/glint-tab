@@ -61,7 +61,7 @@ Fork code is concentrated inside self-contained folders (`helium-newtab/src/bran
 | `helium-newtab/src/open.ts` | Export `INTERNAL_SCHEMES` with Chromium browser schemes |
 | `helium-newtab/src/permissions.svelte.ts` | Export `hasOrigin()` permission check |
 | `helium-newtab/src/bangs.svelte.ts` | Integrate custom bangs |
-| `helium-newtab/src/backup.svelte.ts` | Export `glint-tab` format while still importing legacy `shimmer-tab` backups |
+| `helium-newtab/src/backup.svelte.ts` | Export full backups (`format: "shimmer-tab"`, `fork: "glint-tab"`, top-level `extras`/`theme`/`customImages`) so Upstream Shimmer Tab unwraps `settings` cleanly and ignores Fork sections; still imports legacy `glint-tab` and `shimmer-tab` backups |
 | `helium-newtab/src/settings/{Look,Search,Widgets,Data}Tab.svelte` | Mount brand/polish/theme/search-extras/widgets settings + fork attribution row |
 | `helium-newtab/src/updates.ts` | Point release check to `white-wolf-err/glint-tab` |
 | `helium-newtab/src/locales/en.json` | New English UI strings (other `src/locales/*.json` untouched) |

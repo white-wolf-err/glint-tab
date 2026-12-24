@@ -85,7 +85,7 @@ Then follow steps 2–4 above and select `helium-newtab/dist`.
 | **Apply or edit themes** | **Settings → Look → Theme** for 12 built-in presets, **Upload** a `.json` theme, or edit files in [`themes/`](themes/) with **Auto-reload** or **Watch file…**. |
 | **Turn on widgets** | **Settings → Widgets** to toggle **Notes**, **Pomodoro**, **Todo**, and **World Clock** (all off by default; drag to move or resize from the corner). |
 | **Forecast & calendar** | Click the weather pill for sunrise/sunset, 6-hour forecast, and 5-day high/low bars (Open-Meteo, cached locally), or click the date pill for a mini calendar. |
-| **Backup & restore** | **Settings → Data** exports `glint-tab-*.json` backups and still imports legacy `shimmer-tab` backup files. |
+| **Backup & restore** | **Settings → Data** exports `glint-tab-*.json` with **all** settings, extras, active theme, and custom uploaded icons/favicons — and uses `format: "shimmer-tab"` with top-level Fork sections so original Shimmer Tab still imports `settings` cleanly while ignoring Glint Tab extras. |
 
 ---
 
@@ -171,7 +171,7 @@ Everything from upstream [Shimmer Tab](https://github.com/dmitthedazed/shimmer-t
 | `pnpm icons:refresh` | Refresh shortcut vector logos from svgl |
 | `pnpm bangs:refresh` | Refresh the bundled bang catalog |
 
-Fork additions are isolated in [`helium-newtab/src/brand/`](helium-newtab/src/brand/), [`helium-newtab/src/extras/`](helium-newtab/src/extras/), [`themes/`](themes/), and [`previews/glint/`](previews/glint/) so upstream merges stay clean and low-conflict.
+Fork additions are isolated in [`helium-newtab/src/brand/`](helium-newtab/src/brand/), [`helium-newtab/src/extras/`](helium-newtab/src/extras/), [`themes/`](themes/), and [`previews/glint/`](previews/glint/) so upstream merges stay clean and low-conflict. See [`docs/README.md`](docs/README.md) for full developer docs (Quick starts, Learn, Guides, Reference) and [`AGENTS.md`](AGENTS.md) for AI agent instructions.
 
 ---
 
