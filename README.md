@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="previews/icon.png" width="108" alt="Glint Tab icon">
+<img src="previews/glint/icon.png" width="108" alt="Glint Tab icon">
 
 # Glint Tab
 
