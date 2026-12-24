@@ -438,7 +438,7 @@
     "brand_invalid_format": "Use a PNG, SVG, WebP, JPG, GIF or ICO image",
     "brand_image_too_big": "That image is over 2 MB. Pick a smaller one",
     "fork_title": "Glint Tab",
-    "fork_desc": "Fork of Shimmer Tab · Modified Dec 23, 2026 · GPL-3.0",
+    "fork_desc": "Fork of Shimmer Tab · GPL-3.0",
     "upstream": "Upstream",
     "fork_source": "GitHub",
     "wx_now": "Now",

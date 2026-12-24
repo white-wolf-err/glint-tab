@@ -59,7 +59,7 @@ Step-by-step tasks titled the way developers search for them. Each guide links t
    ```
 
 2. Choose your hot-reload path:
-   - **During `pnpm dev`:** save the file in `themes/`. `bundleThemes()` emits `shimmer:themes-updated`, calling [`reloadThemes`](reference.md#reloadthemes) automatically.
+   - **During `pnpm dev`:** save the file in `themes/`. `bundleThemes()` emits `glint:themes-updated`, calling [`reloadThemes`](reference.md#reloadthemes) automatically.
    - **On the built extension (`Watch file…`):** open **Settings → Look → Theme**, click **Watch file…** (available when [`canWatchFile`](reference.md#canwatchfile) is true), and select your `.json` file. Saving updates colors every 1.2 s via [`watchLocalThemeFile`](reference.md#watchlocalthemefile).
    - **On the built extension (`Auto-reload`):** edit the copy inside `helium-newtab/dist/themes/` and enable **Auto-reload** ([`setAutoReload`](reference.md#setautoreload)) to poll every 2 s.
 3. To ship the theme inside the extension, rebuild with `pnpm build` so `bundleThemes()` regenerates `themes/index.json`.

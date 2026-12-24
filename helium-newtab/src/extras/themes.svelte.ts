@@ -441,7 +441,7 @@ export async function initThemes() {
     }
     syncPoll();
     if (import.meta.hot) {
-        import.meta.hot.on("shimmer:themes-updated", () => {
+        import.meta.hot.on("glint:themes-updated", () => {
             void reloadThemes();
         });
     }

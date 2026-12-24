@@ -72,7 +72,7 @@ Each startup read uses [`idbGetMany`](reference.md#idbgetmany) to fetch both key
 - **Web build (`pnpm build:web`):** runs `vite build --mode web --outDir dist-web` and deletes `manifest.json` and `_locales/`.
 - **Patched dependencies:** `helium-newtab/pnpm-workspace.yaml` applies patches in `helium-newtab/patches/` to `@imput/helium-prism` and `@takustaqu/atmosphere` so both read `globalThis.__shimmerMotion` to scale animation speed. Installing with `pnpm` is mandatory so those patches apply.
 - **Custom Vite plugins:**
-  - `bundleThemes()` copies top-level `themes/` into `<outDir>/themes/`, generates `index.json` with swatch metadata, serves `/themes/*` with `Cache-Control: no-store` during `pnpm dev`, and emits custom HMR event `shimmer:themes-updated` when any `.json` file changes.
+  - `bundleThemes()` copies top-level `themes/` into `<outDir>/themes/`, generates `index.json` with swatch metadata, serves `/themes/*` with `Cache-Control: no-store` during `pnpm dev`, and emits custom HMR event `glint:themes-updated` when any `.json` file changes.
   - `bundleNotices()` copies `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `licenses/` into `<outDir>/` so every distributed zip retains required attributions.
 
 **What it unlocks.** [Permissions and web mode](#permissions-and-web-mode), [theme system](#theme-system), and [localization, accessibility, and motion](#localization-accessibility-and-motion).
@@ -134,7 +134,7 @@ Clicking or rendering shortcuts like `brave://settings` or `edge://history` must
 - [`themeState`](reference.md#themestate) holds the loaded index ([`ThemeMeta`](reference.md#thememeta)), active [`ThemeData`](reference.md#themedata), `autoReload` flag, `watchingName`, error string, and reactive `version` counter (used to re-key Prism's `<GradientShimmer>`).
 - **Precedence invariant:** Whenever `themeState.activeData` is set, `App.svelte` skips `refreshBrowserTheme()` and `clearBrowserTheme()` and calls [`reapplyActiveTheme`](reference.md#reapplyactivetheme) instead. Switching back to `"default"` clears the variables and restores Upstream browser/picture coloring.
 - **Three hot-reload paths** orchestrated by [`initThemes`](reference.md#initthemes):
-  1. **Dev HMR:** `bundleThemes()` emits `shimmer:themes-updated`, triggering [`reloadThemes`](reference.md#reloadthemes).
+  1. **Dev HMR:** `bundleThemes()` emits `glint:themes-updated`, triggering [`reloadThemes`](reference.md#reloadthemes).
   2. **Folder polling:** [`setAutoReload`](reference.md#setautoreload) polls `./themes/<file>` every 2 s (`cache: "no-store"`), skipping ticks when `document.hidden`.
   3. **Watched file:** When [`canWatchFile`](reference.md#canwatchfile) is true, [`watchLocalThemeFile`](reference.md#watchlocalthemefile) stores the handle in `"shimmer-themes-db"` and polls every 1.2 s while visible. When unsupported, [`importLocalThemeFile`](reference.md#importlocalthemefile) accepts a manual `.json` upload. [`stopWatchingLocalFile`](reference.md#stopwatchinglocalfile) clears the handle.
 

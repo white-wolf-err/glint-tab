@@ -785,7 +785,7 @@ Clears the in-memory and IndexedDB watched handle and `watchingName`, resets to 
 export async function initThemes(): Promise<void>;
 ```
 
-Runs once on app mount: loads `./themes/index.json`, loads the saved watched handle from `"shimmer-themes-db"` **only** when `activeId === "local"` or `watchingName` is set (re-using it if `queryPermission({ mode: "read" }) === "granted"`), starts polling if enabled, and subscribes to Vite HMR event `shimmer:themes-updated`. Concept: [Theme system](learn.md#theme-system).
+Runs once on app mount: loads `./themes/index.json`, loads the saved watched handle from `"shimmer-themes-db"` **only** when `activeId === "local"` or `watchingName` is set (re-using it if `queryPermission({ mode: "read" }) === "granted"`), starts polling if enabled, and subscribes to Vite HMR event `glint:themes-updated`. Concept: [Theme system](learn.md#theme-system).
 
 ---
 
@@ -946,7 +946,7 @@ See [`PRIVACY.md`](../PRIVACY.md#permissions) for what each permission enables. 
 
 ### Vite plugins and scripts
 
-`helium-newtab/vite.config.ts` registers `svelte()`, `bundleNotices()` (copies `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`), and `bundleThemes()` (copies `themes/`, builds `index.json`, serves `/themes/*` with `no-store` + HMR event `shimmer:themes-updated`). Concept: [Build and dual targets](learn.md#build-and-dual-targets).
+`helium-newtab/vite.config.ts` registers `svelte()`, `bundleNotices()` (copies `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`), and `bundleThemes()` (copies `themes/`, builds `index.json`, serves `/themes/*` with `no-store` + HMR event `glint:themes-updated`). Concept: [Build and dual targets](learn.md#build-and-dual-targets).
 
 Scripts in `helium-newtab/package.json`:
 

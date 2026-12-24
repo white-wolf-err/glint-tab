@@ -52,7 +52,7 @@ function bundleThemes(): Plugin {
             server.watcher.add(themesDir);
             const notify = (file: string) => {
                 if (file.startsWith(themesDir) && file.endsWith(".json")) {
-                    server.ws.send({ type: "custom", event: "shimmer:themes-updated", data: { file } });
+                    server.ws.send({ type: "custom", event: "glint:themes-updated", data: { file } });
                 }
             };
             server.watcher.on("change", notify);
