@@ -119,62 +119,73 @@ function isSafeBangUrl(raw: string): boolean {
     }
 }
 
+function normalizeExtras(raw: unknown): ExtrasState {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return structuredClone(DEFAULTS);
+    const obj = raw as Partial<ExtrasState>;
+    const widgets = structuredClone(DEFAULTS.widgets);
+    if (obj.widgets && typeof obj.widgets === "object") {
+        for (const id of Object.keys(widgets) as WidgetId[]) {
+            const entry = obj.widgets[id];
+            if (!entry) continue;
+            widgets[id] = {
+                enabled: entry.enabled === true,
+                pos: VALID_POS.has(entry.pos) ? entry.pos : widgets[id].pos,
+                w:
+                    typeof entry.w === "number" && Number.isFinite(entry.w)
+                        ? Math.min(620, Math.max(220, Math.round(entry.w)))
+                        : undefined,
+                h:
+                    typeof entry.h === "number" && Number.isFinite(entry.h)
+                        ? Math.min(600, Math.max(120, Math.round(entry.h)))
+                        : undefined,
+            };
+        }
+    }
+    return {
+        widgets,
+        notesText: typeof obj.notesText === "string" ? obj.notesText : "",
+        todos: Array.isArray(obj.todos)
+            ? obj.todos.filter(
+                  (t): t is TodoItem =>
+                      !!t && typeof t.id === "string" && typeof t.text === "string" && typeof t.done === "boolean",
+              )
+            : [],
+        worldClocks: Array.isArray(obj.worldClocks)
+            ? obj.worldClocks.filter(
+                  (c): c is WorldClockItem =>
+                      !!c && typeof c.id === "string" && typeof c.label === "string" && typeof c.tz === "string",
+              )
+            : structuredClone(DEFAULTS.worldClocks),
+        customBangs: Array.isArray(obj.customBangs)
+            ? obj.customBangs.filter(
+                  (b): b is CustomBang =>
+                      !!b &&
+                      typeof b.trigger === "string" &&
+                      typeof b.service === "string" &&
+                      typeof b.url === "string" &&
+                      isSafeBangUrl(b.url),
+              )
+            : [],
+        logoSize: obj.logoSize === "sm" || obj.logoSize === "lg" ? obj.logoSize : "md",
+        logoTint: typeof obj.logoTint === "string" ? obj.logoTint : "",
+        greetingMode: obj.greetingMode === "calm" || obj.greetingMode === "custom" ? obj.greetingMode : "all",
+        customGreeting: typeof obj.customGreeting === "string" ? obj.customGreeting : "",
+        clockVariant:
+            obj.clockVariant === "bold" || obj.clockVariant === "mono" || obj.clockVariant === "analog"
+                ? obj.clockVariant
+                : "minimal",
+        aiMode: obj.aiMode === true,
+        incognitoEngine:
+            typeof obj.incognitoEngine === "string" && obj.incognitoEngine ? obj.incognitoEngine : "duckduckgo",
+        incognitoCustomEngine: typeof obj.incognitoCustomEngine === "string" ? obj.incognitoCustomEngine : "",
+        imageSearchEngine:
+            obj.imageSearchEngine && obj.imageSearchEngine in IMAGE_ENGINES ? obj.imageSearchEngine : "lens",
+    };
+}
+
 function loadExtras(): ExtrasState {
     try {
-        const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<ExtrasState> | null;
-        if (!raw || typeof raw !== "object") return structuredClone(DEFAULTS);
-        const widgets = structuredClone(DEFAULTS.widgets);
-        if (raw.widgets && typeof raw.widgets === "object") {
-            for (const id of Object.keys(widgets) as WidgetId[]) {
-                const entry = raw.widgets[id];
-                if (!entry) continue;
-                widgets[id] = {
-                    enabled: entry.enabled === true,
-                    pos: VALID_POS.has(entry.pos) ? entry.pos : widgets[id].pos,
-                    w: typeof entry.w === "number" && Number.isFinite(entry.w) ? Math.min(620, Math.max(220, Math.round(entry.w))) : undefined,
-                    h: typeof entry.h === "number" && Number.isFinite(entry.h) ? Math.min(600, Math.max(120, Math.round(entry.h))) : undefined,
-                };
-            }
-        }
-        return {
-            widgets,
-            notesText: typeof raw.notesText === "string" ? raw.notesText : "",
-            todos: Array.isArray(raw.todos)
-                ? raw.todos.filter(
-                      (t): t is TodoItem =>
-                          !!t && typeof t.id === "string" && typeof t.text === "string" && typeof t.done === "boolean",
-                  )
-                : [],
-            worldClocks: Array.isArray(raw.worldClocks)
-                ? raw.worldClocks.filter(
-                      (c): c is WorldClockItem =>
-                          !!c && typeof c.id === "string" && typeof c.label === "string" && typeof c.tz === "string",
-                  )
-                : structuredClone(DEFAULTS.worldClocks),
-            customBangs: Array.isArray(raw.customBangs)
-                ? raw.customBangs.filter(
-                      (b): b is CustomBang =>
-                          !!b &&
-                          typeof b.trigger === "string" &&
-                          typeof b.service === "string" &&
-                          typeof b.url === "string" &&
-                          isSafeBangUrl(b.url),
-                  )
-                : [],
-            logoSize: raw.logoSize === "sm" || raw.logoSize === "lg" ? raw.logoSize : "md",
-            logoTint: typeof raw.logoTint === "string" ? raw.logoTint : "",
-            greetingMode: raw.greetingMode === "calm" || raw.greetingMode === "custom" ? raw.greetingMode : "all",
-            customGreeting: typeof raw.customGreeting === "string" ? raw.customGreeting : "",
-            clockVariant:
-                raw.clockVariant === "bold" || raw.clockVariant === "mono" || raw.clockVariant === "analog"
-                    ? raw.clockVariant
-                    : "minimal",
-            aiMode: raw.aiMode === true,
-            incognitoEngine: typeof raw.incognitoEngine === "string" && raw.incognitoEngine ? raw.incognitoEngine : "duckduckgo",
-            incognitoCustomEngine: typeof raw.incognitoCustomEngine === "string" ? raw.incognitoCustomEngine : "",
-            imageSearchEngine:
-                raw.imageSearchEngine && raw.imageSearchEngine in IMAGE_ENGINES ? raw.imageSearchEngine : "lens",
-        };
+        return normalizeExtras(JSON.parse(localStorage.getItem(KEY) ?? "null"));
     } catch {
         return structuredClone(DEFAULTS);
     }
@@ -186,6 +197,13 @@ export function saveExtras() {
     try {
         localStorage.setItem(KEY, JSON.stringify($state.snapshot(extras)));
     } catch {}
+}
+
+/** Replaces extras state from an imported backup after full field validation. */
+export function replaceExtras(raw: unknown) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+    Object.assign(extras, normalizeExtras(raw));
+    saveExtras();
 }
 
 export function resolveLogoTint(raw: string): string | null {

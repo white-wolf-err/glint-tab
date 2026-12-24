@@ -405,6 +405,21 @@ export async function setCustomImage(kind: BrandImageKind, file: File): Promise<
     return null;
 }
 
+/** Restores a custom logo or favicon data URL from an imported backup after strict validation. */
+export async function restoreCustomImage(kind: BrandImageKind, raw: unknown): Promise<void> {
+    if (raw !== null && !isSafeDataImage(raw)) return;
+    const dataUrl = raw === null ? null : raw;
+    const rev = ++revs[kind];
+    try {
+        if (dataUrl) await idbRun("readwrite", (s) => s.put(dataUrl, KIND_CFG[kind].idbKey));
+        else await idbRun("readwrite", (s) => s.delete(KIND_CFG[kind].idbKey));
+    } catch {}
+    if (revs[kind] === rev) {
+        setImageState(kind, dataUrl);
+        saveMirror(kind, dataUrl);
+    }
+}
+
 /** Removes a custom logo or favicon image and returns a callback to undo the removal. */
 export function removeCustomImage(kind: BrandImageKind): () => void {
     const prev = kind === "logo" ? brandState.customLogo : brandState.customFavicon;

@@ -145,6 +145,21 @@ export async function setEngineIcon(kind: EngineIconKind, file: File): Promise<s
     return null;
 }
 
+/** Restores a custom search engine icon data URL from an imported backup after strict validation. */
+export async function restoreEngineIcon(kind: EngineIconKind, raw: unknown): Promise<void> {
+    if (raw !== null && !isSafeDataImage(raw)) return;
+    const dataUrl = raw === null ? null : raw;
+    const rev = ++revs[kind];
+    try {
+        if (dataUrl) await idbRun("readwrite", (s) => s.put(dataUrl, KIND_CFG[kind].idbKey));
+        else await idbRun("readwrite", (s) => s.delete(KIND_CFG[kind].idbKey));
+    } catch {}
+    if (revs[kind] === rev) {
+        engineIcons[kind] = dataUrl;
+        saveMirror(kind, dataUrl);
+    }
+}
+
 /** Removes a custom search engine icon and returns an undo callback. */
 export function removeEngineIcon(kind: EngineIconKind): () => void {
     const prev = engineIcons[kind];

@@ -40,7 +40,7 @@ export type ThemeData = {
     colors: Record<string, string>;
 };
 
-type SavedThemePrefs = {
+export type SavedThemePrefs = {
     activeId: string;
     autoReload: boolean;
     activeData: ThemeData | null;
@@ -79,20 +79,24 @@ export function parseTheme(raw: unknown, id: string): ThemeData | null {
     };
 }
 
+function parsePrefs(raw: unknown): SavedThemePrefs {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        return { activeId: "default", autoReload: false, activeData: null, watchingName: "" };
+    }
+    const obj = raw as Partial<SavedThemePrefs>;
+    const activeId = typeof obj.activeId === "string" && obj.activeId ? obj.activeId : "default";
+    const activeData = obj.activeData ? parseTheme(obj.activeData, activeId) : null;
+    return {
+        activeId: activeData ? activeId : "default",
+        autoReload: obj.autoReload === true,
+        activeData,
+        watchingName: typeof obj.watchingName === "string" ? obj.watchingName : "",
+    };
+}
+
 function loadPrefs(): SavedThemePrefs {
     try {
-        const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null") as Partial<SavedThemePrefs> | null;
-        if (!raw || typeof raw !== "object") {
-            return { activeId: "default", autoReload: false, activeData: null, watchingName: "" };
-        }
-        const activeId = typeof raw.activeId === "string" && raw.activeId ? raw.activeId : "default";
-        const activeData = raw.activeData ? parseTheme(raw.activeData, activeId) : null;
-        return {
-            activeId: activeData ? activeId : "default",
-            autoReload: raw.autoReload === true,
-            activeData,
-            watchingName: typeof raw.watchingName === "string" ? raw.watchingName : "",
-        };
+        return parsePrefs(JSON.parse(localStorage.getItem(STORE_KEY) ?? "null"));
     } catch {
         return { activeId: "default", autoReload: false, activeData: null, watchingName: "" };
     }
@@ -118,18 +122,39 @@ export const themeState = $state<{
     version: 0,
 });
 
+/** Returns a plain JSON-serializable snapshot of the active theme preferences for backup exports. */
+export function snapshotThemePrefs(): SavedThemePrefs {
+    return {
+        activeId: themeState.activeId,
+        autoReload: themeState.autoReload,
+        activeData: themeState.activeData ? $state.snapshot(themeState.activeData) : null,
+        watchingName: themeState.watchingName,
+    };
+}
+
 function persist() {
     try {
-        localStorage.setItem(
-            STORE_KEY,
-            JSON.stringify({
-                activeId: themeState.activeId,
-                autoReload: themeState.autoReload,
-                activeData: themeState.activeData ? $state.snapshot(themeState.activeData) : null,
-                watchingName: themeState.watchingName,
-            }),
-        );
+        localStorage.setItem(STORE_KEY, JSON.stringify(snapshotThemePrefs()));
     } catch {}
+}
+
+/** Applies theme preferences from an imported backup after strict parseTheme() validation. */
+export function applyImportedThemePrefs(raw: unknown) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+    const next = parsePrefs(raw);
+    watchedHandle = null;
+    lastMtime = 0;
+    lastJson = "";
+    themeState.error = "";
+    themeState.activeId = next.activeId;
+    themeState.activeData = next.activeData;
+    themeState.autoReload = next.autoReload;
+    themeState.watchingName = next.activeId === "local" ? next.watchingName : "";
+    saveHandle(null).catch(() => {});
+    applyThemeDom(next.activeData);
+    themeState.version++;
+    persist();
+    syncPoll();
 }
 
 function clearCssVars() {
