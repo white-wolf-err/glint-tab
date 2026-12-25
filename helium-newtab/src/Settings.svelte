@@ -25,6 +25,7 @@
     import WeatherPage from "./settings/WeatherPage.svelte";
     import LayoutPage from "./settings/LayoutPage.svelte";
     import DataPage from "./settings/DataPage.svelte";
+    import WidgetsExtras from "./extras/WidgetsExtras.svelte";
 
     type Props = {
         settings: Settings;
@@ -32,6 +33,7 @@
         weatherIssue?: WeatherProblem;
         emphasize: () => void;
         glass?: boolean;
+        initialPage?: Page | null;
         onclose: () => void;
         onaddshortcuts: () => void;
         replayIntro?: () => void;
@@ -43,6 +45,7 @@
         weatherIssue = null,
         emphasize,
         glass = false,
+        initialPage = null,
         onclose,
         onaddshortcuts,
         replayIntro,
@@ -56,6 +59,7 @@
         shortcuts: t("shortcuts"),
         clock: t("date_and_time"),
         weather: t("weather"),
+        widgets: t("optional_widgets"),
         layout: t("layout_and_effects"),
         data: t("backup_and_about"),
     };
@@ -68,7 +72,12 @@
         weather: "weather",
     } as const;
 
-    let page: Page = $state(last);
+    let page: Page = $state(initialPage ?? last);
+    $effect(() => {
+        if (initialPage) {
+            page = last = initialPage;
+        }
+    });
     const toggles = $derived(page in switches ? switches[page as keyof typeof switches] : null);
 
     let panel: HTMLElement | undefined = $state();
@@ -211,6 +220,8 @@
             <ClockPage bind:settings {emphasize} />
         {:else if page === "weather"}
             <WeatherPage bind:settings {emphasize} {weatherIssue} />
+        {:else if page === "widgets"}
+            <WidgetsExtras />
         {:else if page === "layout"}
             <LayoutPage bind:settings {emphasize} {replayIntro} />
         {:else}

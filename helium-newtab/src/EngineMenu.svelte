@@ -8,12 +8,20 @@
     import { grantOrigin } from "./permissions.svelte";
     import type { Settings } from "./storage.svelte";
     import EngineIcon from "./EngineIcon.svelte";
+    import { extras, saveExtras } from "./extras/extrasState.svelte";
 
-    let { settings = $bindable(), upward = false, onclose }: { settings: Settings; upward?: boolean; onclose: () => void } = $props();
+    let {
+        settings = $bindable(),
+        incognito = false,
+        upward = false,
+        onclose,
+    }: { settings: Settings; incognito?: boolean; upward?: boolean; onclose: () => void } = $props();
 
     let menu: HTMLElement | undefined = $state();
 
-    const customSite = $derived(engineOrigin("custom", settings.customEngine));
+    const activeValue = $derived(incognito ? extras.incognitoEngine : settings.engine);
+    const activeCustom = $derived(incognito ? extras.incognitoCustomEngine : settings.customEngine);
+    const customSite = $derived(engineOrigin("custom", activeCustom));
     const options = $derived([
         { value: "browser", label: t("browser_default") },
         ...Object.entries(ENGINES).map(([value, e]) => ({ value, label: e.name })),
@@ -21,6 +29,12 @@
     ]);
 
     function pick(value: string) {
+        if (incognito) {
+            extras.incognitoEngine = value;
+            saveExtras();
+            onclose();
+            return;
+        }
         settings.engine = value;
         // as in Settings → Search: another engine's suggestions need access of their own
         const endpoint = settings.suggestions && suggestEndpoint(value);
@@ -54,14 +68,14 @@
     }
 </script>
 
-<div bind:this={menu} class={["engines", upward && "upward"]} role="menu" tabindex="-1" aria-label={t("search_engine")} {onkeydown} transition:menuPop={{ y: upward ? 5 : -5 }}>
+<div bind:this={menu} class={["engines", upward && "upward"]} role="menu" tabindex="-1" aria-label={incognito ? t("incognito_engine") : t("search_engine")} {onkeydown} transition:menuPop={{ y: upward ? 5 : -5 }}>
     {#each options as { value, label } (value)}
-        <button type="button" role="menuitemradio" aria-checked={settings.engine === value} onclick={() => pick(value)}>
+        <button type="button" role="menuitemradio" aria-checked={activeValue === value} onclick={() => pick(value)}>
             <span class="icon">
-                <EngineIcon engine={value} custom={settings.customEngine} name={label} />
+                <EngineIcon engine={value} custom={activeCustom} name={label} {incognito} />
             </span>
             <span class="label">{label}</span>
-            {#if settings.engine === value}<span class="check" in:pop={{ from: 0.5, duration: 160 }}><IconCheck /></span>{/if}
+            {#if activeValue === value}<span class="check" in:pop={{ from: 0.5, duration: 160 }}><IconCheck /></span>{/if}
         </button>
     {/each}
 </div>

@@ -1,0 +1,23 @@
+{
+  "name": "Solarized Dark",
+  "author": "Ethan Schoonover",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#002b36",
+    "--background": "#002b36",
+    "--primary": "#eee8d5",
+    "--secondary": "#93a1a1",
+    "--tertiary": "#657b83",
+    "--white": "#002b36",
+    "--helium-blue": "#268bd2",
+    "--helium-blue-hover": "#2aa198",
+    "--helium-blue-press": "#6c71c4",
+    "--helium-elevated": "#2aa198",
+    "--tooltip-bg": "#073642",
+    "--bg-gradient-start": "#00212b",
+    "--bg-gradient-end": "#073642",
+    "--stars-top": "#001b24",
+    "--stars-bottom": "#073642",
+    "--star-color": "#fdf6e3"
+  }
+}

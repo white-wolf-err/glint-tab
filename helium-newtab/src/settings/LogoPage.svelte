@@ -6,6 +6,7 @@
     import BrandSettings from "../brand/BrandSettings.svelte";
     import { getBrowserMeta, resolveBrowserId } from "../brand/brands";
     import { brandState } from "../brand/customBrand.svelte";
+    import PolishControls from "../extras/PolishControls.svelte";
     import List from "./List.svelte";
 
     let { settings = $bindable(), emphasize }: { settings: Settings; emphasize: () => void } = $props();
@@ -38,5 +39,6 @@
             />
         </Row>
     </div>
-    <BrandSettings bind:settings {emphasize} />
+    <BrandSettings bind:settings {emphasize} logoShown={settings.logoShown} />
+    <PolishControls {settings} {emphasize} part="brand" />
 </List>

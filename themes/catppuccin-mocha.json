@@ -1,0 +1,23 @@
+{
+  "name": "Catppuccin Mocha",
+  "author": "Catppuccin",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#1e1e2e",
+    "--background": "#1e1e2e",
+    "--primary": "#cdd6f4",
+    "--secondary": "#bac2de",
+    "--tertiary": "#9399b2",
+    "--white": "#1e1e2e",
+    "--helium-blue": "#cba6f7",
+    "--helium-blue-hover": "#b4befe",
+    "--helium-blue-press": "#89b4fa",
+    "--helium-elevated": "#cba6f7",
+    "--tooltip-bg": "#313244",
+    "--bg-gradient-start": "#11111b",
+    "--bg-gradient-end": "#313244",
+    "--stars-top": "#11111b",
+    "--stars-bottom": "#313244",
+    "--star-color": "#f5e0dc"
+  }
+}

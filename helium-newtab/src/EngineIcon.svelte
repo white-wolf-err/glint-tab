@@ -4,8 +4,14 @@
     import { engineOrigin } from "./engines";
     import { isDark } from "./scheme.svelte";
     import SiteIcon from "./SiteIcon.svelte";
+    import { resolveEngineIconSrc } from "./extras/engineIcons.svelte";
 
-    let { engine, custom = "", name = "" }: { engine: string; custom?: string; name?: string } = $props();
+    let {
+        engine,
+        custom = "",
+        name = "",
+        incognito = false,
+    }: { engine: string; custom?: string; name?: string; incognito?: boolean } = $props();
 
     // not in svgl; from Simple Icons (CC0)
     const LOGOS: Record<string, { color: [light: string, dark: string]; path: string }> = {
@@ -14,9 +20,12 @@
     };
 
     const origin = $derived(engineOrigin(engine, custom));
+    const bundledSrc = $derived(resolveEngineIconSrc(engine, incognito));
 </script>
 
-{#if LOGOS[engine]}
+{#if bundledSrc}
+    <img class="eng-img" src={bundledSrc} alt="" width="18" height="18" decoding="async" draggable="false" />
+{:else if LOGOS[engine]}
     <svg viewBox="0 0 24 24" width="18" height="18" style:fill={LOGOS[engine].color[+isDark()]} aria-hidden="true"><path d={LOGOS[engine].path} /></svg>
 {:else if origin}
     {#key origin}
@@ -25,3 +34,13 @@
 {:else}
     <IconSearch />
 {/if}
+
+<style>
+    .eng-img {
+        display: block;
+        width: 18px;
+        height: 18px;
+        object-fit: contain;
+        border-radius: 4px;
+    }
+</style>

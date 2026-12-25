@@ -1,0 +1,23 @@
+{
+  "name": "Kanagawa Wave",
+  "author": "rebelot",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#1f1f28",
+    "--background": "#1f1f28",
+    "--primary": "#dcd7ba",
+    "--secondary": "#c8c093",
+    "--tertiary": "#727169",
+    "--white": "#1f1f28",
+    "--helium-blue": "#7e9cd8",
+    "--helium-blue-hover": "#7fb4ca",
+    "--helium-blue-press": "#957fb8",
+    "--helium-elevated": "#7e9cd8",
+    "--tooltip-bg": "#2a2a37",
+    "--bg-gradient-start": "#16161d",
+    "--bg-gradient-end": "#2d4f67",
+    "--stars-top": "#16161d",
+    "--stars-bottom": "#2a2a37",
+    "--star-color": "#dcd7ba"
+  }
+}

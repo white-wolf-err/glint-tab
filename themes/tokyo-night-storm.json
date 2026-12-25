@@ -1,0 +1,23 @@
+{
+  "name": "Tokyo Night Storm",
+  "author": "enkia",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#24283b",
+    "--background": "#24283b",
+    "--primary": "#c0caf5",
+    "--secondary": "#a9b1d6",
+    "--tertiary": "#737aa2",
+    "--white": "#1f2335",
+    "--helium-blue": "#7aa2f7",
+    "--helium-blue-hover": "#89ddff",
+    "--helium-blue-press": "#3d59a1",
+    "--helium-elevated": "#7aa2f7",
+    "--tooltip-bg": "#292e42",
+    "--bg-gradient-start": "#1f2335",
+    "--bg-gradient-end": "#2e3c64",
+    "--stars-top": "#16161e",
+    "--stars-bottom": "#292e42",
+    "--star-color": "#c0caf5"
+  }
+}

@@ -8,9 +8,11 @@ import App from "./App.svelte";
 import { initI18n, needsLocaleLoad } from "./i18n";
 import { applyCachedBrowserTheme } from "./theme";
 import { applyCachedFavicon } from "./brand/customBrand.svelte";
+import { applyCachedTheme } from "./extras/themes.svelte";
 import { reopenForFocus } from "./focus";
 
 applyCachedBrowserTheme();
+applyCachedTheme();
 applyCachedFavicon();
 
 if (!reopenForFocus()) {

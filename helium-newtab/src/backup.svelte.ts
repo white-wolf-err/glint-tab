@@ -1,13 +1,17 @@
 // Backup file: everything lives in `settings` (shortcuts included), so that's the file.
 // Version 2 adds the uploaded shortcut icons (`icons`, id → base64 picture) and the user's own
 // logo and tab icon (`brand`), which live in IndexedDB and don't sync. Wallpapers stay out: they are far bigger.
-import { brandImages, restoreBrandImages } from "./brand/customBrand.svelte";
+import { brandImages, restoreBrandImages, restoreCustomImage } from "./brand/customBrand.svelte";
+import { engineIcons, restoreEngineIcon } from "./extras/engineIcons.svelte";
+import { extras, replaceExtras } from "./extras/extrasState.svelte";
+import { applyImportedThemePrefs, snapshotThemePrefs } from "./extras/themes.svelte";
 import { t } from "./i18n";
 import { iconData, restoreIcon } from "./customIcons";
 import { countLinks, defaults, iconIds, normalize, parseShortcuts, type Settings } from "./storage.svelte";
 
 const FORMAT = "shimmer-tab";
-const OLD_FORMATS = ["helium-prism-newtab"];
+const FORK = "glint-tab";
+const OLD_FORMATS = ["glint-tab", "helium-prism-newtab"];
 
 /** downloads the settings as a file; returns the note to show */
 export async function exportSettings(settings: Settings) {
@@ -17,11 +21,26 @@ export async function exportSettings(settings: Settings) {
         const icon = await iconData(id);
         if (icon) icons[id] = icon;
     }
-    const data = { format: FORMAT, version: 2, exported: new Date().toISOString(), settings: snapshot, icons, brand: brandImages() };
+    const engineImgs = {
+        normal: engineIcons.normal,
+        incognito: engineIcons.incognito,
+    };
+    const data = {
+        format: FORMAT,
+        fork: FORK,
+        version: 2,
+        exported: new Date().toISOString(),
+        settings: snapshot,
+        icons,
+        brand: brandImages(),
+        extras: $state.snapshot(extras),
+        theme: snapshotThemePrefs(),
+        ...(engineImgs.normal || engineImgs.incognito ? { engineIcons: engineImgs } : {}),
+    };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `shimmer-tab-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `glint-tab-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return t("saved_to_your_downloads");
@@ -42,6 +61,20 @@ export async function importSettings(file: File, settings: Settings) {
         const icons = data?.icons && typeof data.icons === "object" ? data.icons : {};
         for (const [id, icon] of Object.entries(icons)) await restoreIcon(id, icon);
         await restoreBrandImages(data?.brand);
+        if (data?.customImages && typeof data.customImages === "object") {
+            const ci = data.customImages as Record<string, unknown>;
+            if (ci.logo) await restoreCustomImage("logo", ci.logo);
+            if (ci.favicon) await restoreCustomImage("favicon", ci.favicon);
+            if (ci.engineNormal) await restoreEngineIcon("normal", ci.engineNormal);
+            if (ci.engineIncognito) await restoreEngineIcon("incognito", ci.engineIncognito);
+        }
+        if (data?.engineIcons && typeof data.engineIcons === "object") {
+            const ei = data.engineIcons as Record<string, unknown>;
+            if (ei.normal) await restoreEngineIcon("normal", ei.normal);
+            if (ei.incognito) await restoreEngineIcon("incognito", ei.incognito);
+        }
+        if (data?.extras && typeof data.extras === "object") replaceExtras(data.extras);
+        if (data?.theme && typeof data.theme === "object") applyImportedThemePrefs(data.theme);
         Object.assign(settings, normalize(raw));
         return { ok: true, text: t("backup_loaded") };
     } catch {

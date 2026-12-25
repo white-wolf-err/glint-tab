@@ -36,6 +36,26 @@
     import WeatherIcon from "./WeatherIcon.svelte";
     import { describe, getWeather, peekWeather, weatherProblem, type Weather, type WeatherProblem } from "./weather";
     import { holdGreeting } from "./greetings";
+    import enLocale from "./locales/en.json";
+    import {
+        AI_ENGINES,
+        extras,
+        inIncognitoContext,
+        LOGO_SCALES,
+        openSearchTarget,
+        resolveAiSearchUrl,
+        resolveLogoTint,
+    } from "./extras/extrasState.svelte";
+    import { initEngineIcons } from "./extras/engineIcons.svelte";
+    import { initThemes, reapplyActiveTheme, themeState } from "./extras/themes.svelte";
+    import { isVoiceSearchSupported, startVoiceSearch, type VoiceSession } from "./extras/voiceSearch";
+    import SearchActionIcon from "./extras/SearchActionIcon.svelte";
+    import ImageSearchMenu from "./extras/ImageSearchMenu.svelte";
+    import MiniCalendar from "./extras/MiniCalendar.svelte";
+    import WidgetHost from "./extras/WidgetHost.svelte";
+    import CommandPalette from "./extras/CommandPalette.svelte";
+    import ClockFace from "./extras/ClockFace.svelte";
+    import type { Page as SettingsPage } from "./settings/pages";
     import { sweepIcons } from "./customIcons";
     import {
         iconIds,
@@ -74,9 +94,102 @@
         try {
             if (next !== raw) localStorage.setItem("greeting", next);
         } catch {}
-        return g.text;
+        return { id: g.id, text: g.text };
     })();
+    const calmGreeting = (() => {
+        const pool = enLocale.greetings.generic;
+        return pool[(new Date().getHours() + new Date().getDate()) % pool.length] ?? pool[0];
+    })();
+    const shownGreeting = $derived(
+        extras.greetingMode === "custom"
+            ? extras.customGreeting.trim() || greeting.text
+            : extras.greetingMode === "calm" && greeting.id.startsWith("memes.")
+              ? calmGreeting
+              : greeting.text,
+    );
     let addingShortcuts = $state(false);
+    let calendarOpen = $state(false);
+    let paletteOpen = $state(false);
+    let imgMenuOpen = $state(false);
+    let aiMode = $state(false);
+    let incognitoMode = $state(inIncognitoContext());
+    let voiceListening = $state(false);
+    let voiceSession: VoiceSession | null = null;
+    let searchNotice = $state("");
+    let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+    let settingsInitialPage: SettingsPage | null = $state(null);
+    const activeAiName = $derived(
+        extras.aiEngine === "custom" ? t("ai_mode_label") : AI_ENGINES[extras.aiEngine].name,
+    );
+    const visibleSearchActions = $derived(
+        extras.searchActions.order.filter((id) => extras.searchActions.enabled[id]),
+    );
+    const showSearchNotice = (msg: string) => {
+        searchNotice = msg;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => (searchNotice = ""), 4500);
+    };
+    const resetOneShotModes = () => {
+        aiMode = false;
+        if (!inIncognitoContext()) incognitoMode = false;
+    };
+    const stopVoice = (abort = true) => {
+        const s = voiceSession;
+        voiceSession = null;
+        voiceListening = false;
+        if (!s) return;
+        if (abort) s.abort();
+        else s.stop();
+    };
+    $effect(() => () => stopVoice(true));
+    function toggleVoice() {
+        engineOpen = false;
+        imgMenuOpen = false;
+        if (voiceListening) {
+            stopVoice(true);
+            searchInput?.focus();
+            return;
+        }
+        if (!isVoiceSearchSupported()) {
+            showSearchNotice(t("voice_unsupported"));
+            return;
+        }
+        searchNotice = "";
+        voiceListening = true;
+        voiceSession = startVoiceSearch({
+            onInterim: (text) => {
+                query = text;
+            },
+            onFinal: (text) => {
+                query = text;
+                voiceSession = null;
+                voiceListening = false;
+                run();
+            },
+            onError: (code) => {
+                const msg =
+                    code === "not-allowed" || code === "service-not-allowed"
+                        ? t("voice_denied")
+                        : code === "no-speech"
+                          ? t("voice_no_speech")
+                          : code === "audio-capture"
+                            ? t("voice_no_mic")
+                            : code === "language-not-supported"
+                              ? t("voice_lang_unsupported")
+                              : t("voice_network");
+                showSearchNotice(msg);
+            },
+            onEnd: () => {
+                voiceSession = null;
+                voiceListening = false;
+            },
+        });
+        if (!voiceSession) voiceListening = false;
+    }
+    function openSettingsPage(tab: string) {
+        settingsInitialPage = tab as SettingsPage;
+        settingsOpen = true;
+    }
     let ready = $state(false);
     let query = $state("");
     let now = $state(new Date());
@@ -157,7 +270,7 @@
         root.dataset.fx = settings.effects;
     });
     // the Black theme: backgrounds with colors of their own go black too
-    const black = () => root.toggleAttribute("data-black", theme === THEMES.black);
+    const black = () => root.toggleAttribute("data-black", !themeState.activeData && theme === THEMES.black);
     black();
     $effect(() => void black());
     // animation speed (Settings → Layout and effects), also before the wallpaper mounts; its
@@ -173,7 +286,8 @@
     $effect.pre(() => void capFrames());
     forceScheme(mode);
     picture(look);
-    if (theme) applyTheme(theme);
+    if (themeState.activeData) reapplyActiveTheme();
+    else if (theme) applyTheme(theme);
     else if (settings.browserTheme || (settings.pictureColors && bg === "image")) refreshBrowserTheme();
     let darkBg = bg;
     $effect(() => {
@@ -184,7 +298,8 @@
             // a new picture may flip the scheme: ease that too
             forceScheme(next, ms(switching ? 1100 : 600));
             picture(nextLook);
-            if (!theme && refreshBrowserTheme()) themeVersion++;
+            if (themeState.activeData) reapplyActiveTheme();
+            else if (!theme && refreshBrowserTheme()) themeVersion++;
         };
         // a frame later, so the outgoing wallpaper has captured its own colors first
         if (switching) requestAnimationFrame(apply);
@@ -380,6 +495,11 @@
     async function syncTheme() {
         // a quicker later run (the next picture already) wins over a slow earlier one
         const run = ++themeRun;
+        if (themeState.activeData) {
+            themeSource = null;
+            reapplyActiveTheme();
+            return;
+        }
         if (theme) {
             themeSource = null;
             if (applyTheme(theme)) themeVersion++;
@@ -406,6 +526,8 @@
 
     onMount(() => {
         void initBrand();
+        void initEngineIcons();
+        void initThemes();
         let sweepTimer: ReturnType<typeof setTimeout> | undefined;
         let sweepIdle = 0;
         let weatherIdle = 0;
@@ -417,6 +539,9 @@
         }
         load().then((s) => {
             if (gone) return;
+            if (!s.customBangs?.length && extras.customBangs.length) {
+                s.customBangs = extras.customBangs.slice(0, 50);
+            }
             settings = s;
             ready = true;
             if (s.weather && !weatherPopoverView) void loadWeatherPopover();
@@ -428,7 +553,7 @@
         const onVisible = () => {
             if (document.visibilityState !== "visible") return;
             now = new Date();
-            if (theme || pictureUrl || settings.browserTheme) syncTheme();
+            if (themeState.activeData || theme || pictureUrl || settings.browserTheme) syncTheme();
         };
         document.addEventListener("visibilitychange", onVisible);
         const offScheme = onSchemeChange(syncTheme);
@@ -457,6 +582,10 @@
         !!document.activeElement?.closest(".search") ||
         settingsOpen ||
         addingShortcuts ||
+        calendarOpen ||
+        paletteOpen ||
+        imgMenuOpen ||
+        voiceListening ||
         document.visibilityState !== "visible";
     const wake = (force = false) => {
         const ts = performance.now();
@@ -721,9 +850,11 @@
 
     // the engine menu under the search icon
     let engineOpen = $state(false);
-    const engineSite = $derived(engineOrigin(settings.engine, settings.customEngine));
+    const activeEngineId = $derived(incognitoMode ? extras.incognitoEngine : settings.engine);
+    const activeEngineCustom = $derived(incognitoMode ? extras.incognitoCustomEngine || settings.customEngine : settings.customEngine);
+    const engineSite = $derived(engineOrigin(activeEngineId, activeEngineCustom));
     const engineName = $derived(
-        ENGINES[settings.engine]?.name ?? t(settings.engine === "custom" && engineSite ? "custom" : "browser_default"),
+        ENGINES[activeEngineId]?.name ?? t(activeEngineId === "custom" && engineSite ? "custom" : "browser_default"),
     );
 
     type ListRow = { place: Place; text?: never } | { text: string; place?: never };
@@ -781,6 +912,18 @@
     }
 
     function onSearchKey(e: KeyboardEvent) {
+        if (voiceListening) {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                stopVoice(true);
+                return;
+            }
+            if (e.key === "Enter" && query.trim()) {
+                stopVoice(true);
+            } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) {
+                stopVoice(true);
+            }
+        }
         // Ctrl+Enter as in the address bar: one bare word (a path may follow) gets www. and .com,
         // anything else is taken as typed, past the list
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) {
@@ -831,7 +974,13 @@
                 return;
             }
         }
-        if (!keyword) return;
+        if (!keyword) {
+            if (e.key === "Escape" && (aiMode || (!inIncognitoContext() && incognitoMode))) {
+                e.preventDefault();
+                resetOneShotModes();
+            }
+            return;
+        }
         const atStart = searchInput?.selectionStart === 0 && searchInput?.selectionEnd === 0;
         if ((e.key === "Backspace" && atStart) || e.key === "Escape") {
             e.preventDefault();
@@ -911,6 +1060,7 @@
     }
 
     async function run() {
+        if (voiceListening) stopVoice(true);
         if (result) {
             const value = result.value;
             navigator.clipboard?.writeText(value).catch(() => {});
@@ -921,21 +1071,39 @@
         }
         const text = keyword ? `!${keyword} ${query.trim()}` : query.trim();
         if (!text) return;
+        const useAi = aiMode;
+        const useIncognito = incognitoMode;
+        resetOneShotModes();
         emphasize();
         const match = settings.bangs ? await resolveBangAsync(text) : null;
         if (match) {
-            location.href = match.url;
+            openSearchTarget(match.url, useIncognito, showSearchNotice);
             return;
         }
         const asUrl = /^\S+\.\S+$/.test(text) && !text.includes(" ") ? normalizeUrl(text) : null;
         if (asUrl) {
-            location.href = asUrl;
-        } else if (searchUrl(settings.engine, settings.customEngine, text)) {
-            location.href = searchUrl(settings.engine, settings.customEngine, text)!;
+            openSearchTarget(asUrl, useIncognito, showSearchNotice);
+            return;
+        }
+        if (useAi) {
+            const aiUrl = resolveAiSearchUrl(text);
+            if (aiUrl) openSearchTarget(aiUrl, useIncognito, showSearchNotice);
+            else showSearchNotice(t("ai_custom_err_url"));
+            return;
+        }
+        const activeEngine = useIncognito ? extras.incognitoEngine : settings.engine;
+        const activeCustom = useIncognito
+            ? extras.incognitoCustomEngine || settings.customEngine
+            : settings.customEngine;
+        const engineUrl = searchUrl(activeEngine, activeCustom, text);
+        if (engineUrl) {
+            openSearchTarget(engineUrl, useIncognito, showSearchNotice);
+        } else if (useIncognito && !inIncognitoContext()) {
+            openSearchTarget(`https://duckduckgo.com/?q=${encodeURIComponent(text)}`, true, showSearchNotice);
         } else if (typeof chrome !== "undefined" && chrome.search) {
             chrome.search.query({ text, disposition: "CURRENT_TAB" });
         } else {
-            location.href = `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
+            openSearchTarget(`https://duckduckgo.com/?q=${encodeURIComponent(text)}`, useIncognito, showSearchNotice);
         }
     }
 
@@ -953,7 +1121,14 @@
 </script>
 
 <!-- backgrounds crossfade when switched -->
-<svelte:window onkeydown={(e) => openByNumber(e) || typeToSearch(e)} />
+<svelte:window onkeydown={(e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        paletteOpen = !paletteOpen;
+        return;
+    }
+    return openByNumber(e) || typeToSearch(e);
+}} />
 
 {#key bg}
     <div
@@ -964,11 +1139,11 @@
         onintroend={() => bgSwitched && shimmer?.emphasize()}
     >
         {#if bg === "shimmer"}
-            {#key `${themeVersion}:${introRun}:${glRun}`}
+            {#key `${themeVersion}:${themeState.version}:${introRun}:${glRun}`}
                 <GradientShimmer
                     bind:this={shimmer}
                     background
-                    intro={replaying || (settings.intro && settings.effects !== "performance" && themeVersion === 0 && glRun === 0 && !bgSwitched)}
+                    intro={replaying || (settings.intro && settings.effects !== "performance" && themeVersion === 0 && themeState.version === 0 && glRun === 0 && !bgSwitched)}
                     class="bg"
                 />
             {/key}
@@ -1036,12 +1211,23 @@
             <span class="group" transition:pop={{ from: 0.92, duration: 180 }}>
                 {#if !logoClock}
                     <!-- a new format (12/24h, seconds) pops in instead of jumping -->
-                    {#key `${settings.hour12}${settings.seconds}`}
-                        <span class="time" in:pop={{ from: 0.9, duration: 200 }}>{time}</span>
-                    {/key}
+                    {#if extras.clockVariant === "analog"}
+                        <span class="bar-analog" title={time} in:pop={{ from: 0.85, duration: 200 }}>
+                            <ClockFace {now} size={22} seconds={settings.seconds} />
+                        </span>
+                    {:else}
+                        {#key `${settings.hour12}${settings.seconds}`}
+                            <span class={["time", `clock-${extras.clockVariant}`]} in:pop={{ from: 0.9, duration: 200 }}>{time}</span>
+                        {/key}
+                    {/if}
                     <span class="dot" aria-hidden="true">·</span>
                 {/if}
-                <span class="date">{date}</span>
+                <button
+                    type="button"
+                    class="date cal-trigger"
+                    aria-expanded={calendarOpen}
+                    onclick={() => (calendarOpen = !calendarOpen)}
+                >{date}</button>
             </span>
         {/if}
         {#if barClock && barWeather}
@@ -1064,13 +1250,18 @@
 {/if}
 
 
+{#if calendarOpen && arrived && !settings.quiet}
+    <MiniCalendar onclose={() => (calendarOpen = false)} />
+{/if}
+
 {#snippet Mark({ height, text = false }: { height: number; text?: boolean })}
     <BrowserLogo
         id={brandState.id}
         style={brandState.style}
-        {height}
+        height={Math.round(height * LOGO_SCALES[extras.logoSize])}
         {text}
         customSrc={brandState.customLogo}
+        tintColor={resolveLogoTint(extras.logoTint)}
     />
 {/snippet}
 
@@ -1103,22 +1294,30 @@
                 {#if settings.logo === "greeting"}
                     <div class="greeting">
                         {@render Mark({ height: 40 })}
-                        <p dir="auto">{greeting}</p>
+                        <p dir="auto">{shownGreeting}</p>
                     </div>
                 {:else if settings.logo === "wordmark"}
                     {@render Mark({ height: 44, text: true })}
                 {:else if settings.logo === "clock"}
                     <div class="greeting">
-                        {@render Mark({ height: 40 })}
+                        {#if extras.clockVariant === "analog"}
+                            <ClockFace {now} size={44} seconds={settings.seconds} />
+                        {:else}
+                            {@render Mark({ height: 40 })}
+                        {/if}
                         <div class="logo-clock">
-                            <p class="logo-time">{time}</p>
+                            <p class={["logo-time", `clock-${extras.clockVariant}`]}>{time}</p>
                             <span class="date-line">{@render dateLine()}</span>
                         </div>
                     </div>
                 {:else if settings.logo === "bigClock"}
                     <div class="big-clock">
                         <span class="date-line big-date">{@render dateLine()}</span>
-                        <span class="big-time">{time}</span>
+                        {#if extras.clockVariant === "analog"}
+                            <ClockFace {now} size={112} seconds={settings.seconds} />
+                        {:else}
+                            <span class={["big-time", `clock-${extras.clockVariant}`]}>{time}</span>
+                        {/if}
                     </div>
                 {:else}
                     {@render Mark({ height: 56 })}
@@ -1128,7 +1327,14 @@
     </div>
     {/if}
 
-    <form class={["search", searchTucked && "tucked", hasSearchText && "has-text"]} onsubmit={search} onfocusin={() => { forget(); searchFocused = true; }} onfocusout={() => { searchFocused = false; typed = null; }}>
+    <form
+        class={["search", searchTucked && "tucked", hasSearchText && "has-text"]}
+        style:--sa-pad={`${visibleSearchActions.length * 32 + (hasSearchText ? 34 : 0) + 18}px`}
+        style:--clear-right={visibleSearchActions.length ? `${visibleSearchActions.length * 32 + 12}px` : "10px"}
+        onsubmit={search}
+        onfocusin={() => { forget(); searchFocused = true; }}
+        onfocusout={() => { searchFocused = false; typed = null; }}
+    >
         <!-- like Helium's omnibox keyword mode (and exsesx/helium-new-tab):
              service icon and name, then a divider before the query -->
         <Input
@@ -1154,7 +1360,7 @@
                       ? `place-opt-${sugIndex}`
                       : undefined
             }
-            placeholder={keyword && bang ? t("search_service", { service: bang.service }) : t("search_or_enter_address")}
+            placeholder={voiceListening ? t("voice_listening") : keyword && bang ? t("search_service", { service: bang.service }) : t("search_or_enter_address")}
             autocomplete="off"
             spellcheck="false"
             enterkeyhint="search"
@@ -1174,7 +1380,7 @@
                     {:else if bang}
                         <IconBang />
                     {:else}
-                        <EngineIcon engine={settings.engine} custom={settings.customEngine} name={engineName} />
+                        <EngineIcon engine={activeEngineId} custom={activeEngineCustom} name={engineName} incognito={incognitoMode} />
                     {/if}
                 </span>
                 {#if bang}
@@ -1216,10 +1422,85 @@
                 onclick={() => (engineOpen = !engineOpen)}
             ></button>
         {/if}
+        {#if visibleSearchActions.length}
+            <div class="search-actions">
+                {#each visibleSearchActions as actionId (actionId)}
+                    {#if actionId === "image"}
+                        <button
+                            type="button"
+                            class={["sa-btn", "sa-img-btn", imgMenuOpen && "active"]}
+                            aria-label={t("img_search")}
+                            aria-expanded={imgMenuOpen}
+                            title={t("img_search")}
+                            onclick={() => {
+                                imgMenuOpen = !imgMenuOpen;
+                                engineOpen = false;
+                            }}
+                        >
+                            <SearchActionIcon kind="image" size={17} active={imgMenuOpen} />
+                        </button>
+                    {:else if actionId === "voice"}
+                        <button
+                            type="button"
+                            class={["sa-btn", "sa-voice-btn", voiceListening && "active listening"]}
+                            aria-pressed={voiceListening}
+                            aria-label={voiceListening ? t("voice_stop") : t("voice_search")}
+                            title={voiceListening ? t("voice_stop") : t("voice_search")}
+                            onclick={toggleVoice}
+                        >
+                            <SearchActionIcon kind="voice" size={17} active={voiceListening} />
+                        </button>
+                    {:else if actionId === "ai"}
+                        <button
+                            type="button"
+                            class={["sa-btn", "sa-ai-btn", aiMode && "active"]}
+                            aria-pressed={aiMode}
+                            aria-label={t("ai_mode_to", { name: activeAiName })}
+                            title={t("ai_mode_to", { name: activeAiName })}
+                            onclick={() => {
+                                aiMode = !aiMode;
+                                searchInput?.focus();
+                            }}
+                        >
+                            <SearchActionIcon kind="ai" size={17} active={aiMode} />
+                        </button>
+                    {:else}
+                        <button
+                            type="button"
+                            class={["sa-btn", "sa-inc-btn", incognitoMode && "active"]}
+                            aria-pressed={incognitoMode}
+                            aria-label={t("incognito")}
+                            title={t("incognito_desc")}
+                            onclick={() => {
+                                incognitoMode = !incognitoMode;
+                                searchInput?.focus();
+                            }}
+                        >
+                            <SearchActionIcon kind="incognito" size={17} active={incognitoMode} />
+                        </button>
+                    {/if}
+                {/each}
+            </div>
+        {/if}
+
+        {#if imgMenuOpen}
+            <ImageSearchMenu
+                incognito={incognitoMode}
+                onclose={() => (imgMenuOpen = false)}
+                onUse={resetOneShotModes}
+                onError={showSearchNotice}
+            />
+        {/if}
+
+        {#if searchNotice}
+            <div class="search-notice" role="status">{searchNotice}</div>
+        {/if}
+
         {#if engineOpen}
             {#await loadEngineMenu() then { default: EngineMenu }}
                 <EngineMenu
                     bind:settings
+                    incognito={incognitoMode}
                     upward={settings.valign === "bottom"}
                     onclose={() => {
                         engineOpen = false;
@@ -1432,11 +1713,29 @@
             {weatherIssue}
             {emphasize}
             glass={bg !== "none"}
-            onclose={() => (settingsOpen = false)}
+            initialPage={settingsInitialPage}
+            onclose={() => {
+                settingsOpen = false;
+                settingsInitialPage = null;
+            }}
             onaddshortcuts={() => (addingShortcuts = true)}
             {replayIntro}
         />
     {/await}
+{/if}
+
+{#if arrived && !settings.quiet}
+    <WidgetHost />
+{/if}
+
+{#if paletteOpen}
+    <CommandPalette
+        bind:settings
+        onclose={() => (paletteOpen = false)}
+        onOpenSettings={openSettingsPage}
+        onReplayIntro={replayIntro}
+        onFocusSearch={() => searchInput?.focus()}
+    />
 {/if}
 
 {#if undo.restore}
@@ -1847,7 +2146,129 @@
     }
 
     .search.has-text :global(.input-field) {
-        padding-right: 44px;
+        padding-right: var(--sa-pad, 44px);
+    }
+
+    .search :global(input[type="search"]) {
+        padding-inline-end: var(--sa-pad, 18px) !important;
+    }
+
+    .search-actions {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        z-index: 2;
+    }
+
+    .sa-btn {
+        all: unset;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        min-height: 0;
+        /* override Prism's button:not(.card):not(.circle):has(svg) inline-start: 14px */
+        padding: 0 !important;
+        border-radius: 999px;
+        color: var(--tertiary);
+        cursor: pointer;
+        transition:
+            background-color calc(140ms * var(--motion, 1)) cubic-bezier(0.23, 1, 0.32, 1),
+            color calc(140ms * var(--motion, 1)) cubic-bezier(0.23, 1, 0.32, 1),
+            box-shadow calc(140ms * var(--motion, 1)) cubic-bezier(0.23, 1, 0.32, 1),
+            transform calc(140ms * var(--motion, 1)) cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .sa-btn:hover {
+            color: var(--primary);
+            background-color: var(--helium-elevated-15);
+        }
+    }
+    .sa-btn:active {
+        transform: scale(0.92);
+    }
+    .sa-btn.active {
+        color: var(--primary);
+        background-color: var(--helium-elevated-25);
+        box-shadow: inset 0 0 0 1px var(--helium-elevated-40);
+    }
+    .sa-btn.sa-inc-btn.active {
+        background-color: color-mix(in srgb, #7c3aed 26%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, #a78bfa 55%, transparent);
+    }
+    .sa-btn.sa-ai-btn.active {
+        background-color: color-mix(in srgb, var(--helium-blue, #3450d1) 26%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--helium-blue, #3450d1) 60%, transparent);
+    }
+    .sa-btn.sa-voice-btn.listening {
+        color: #f87171;
+        background-color: color-mix(in srgb, #ef4444 20%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, #f87171 55%, transparent), 0 0 0 0 color-mix(in srgb, #ef4444 45%, transparent);
+        animation: sa-voice-pulse 1.35s ease-out infinite;
+    }
+    @keyframes sa-voice-pulse {
+        0% {
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, #f87171 60%, transparent), 0 0 0 0 color-mix(in srgb, #ef4444 38%, transparent);
+        }
+        70% {
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, #f87171 55%, transparent), 0 0 0 6px color-mix(in srgb, #ef4444 0%, transparent);
+        }
+        100% {
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, #f87171 55%, transparent), 0 0 0 0 color-mix(in srgb, #ef4444 0%, transparent);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .sa-btn.sa-voice-btn.listening {
+            animation: none;
+        }
+    }
+    .sa-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 1px;
+    }
+    .search-notice {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 12px;
+        color: var(--danger, #e5534b);
+        pointer-events: none;
+    }
+    .cal-trigger {
+        all: unset;
+        cursor: pointer;
+        border-radius: 6px;
+        padding: 1px 4px !important;
+        margin: -1px -4px;
+        transition: color calc(140ms * var(--motion, 1)) var(--ease-out);
+    }
+    .cal-trigger:hover {
+        color: var(--primary);
+    }
+    .cal-trigger:focus-visible {
+        outline: 2px solid var(--helium-elevated);
+        outline-offset: 1px;
+    }
+    .bar-analog {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: middle;
+    }
+    .clock-bold {
+        font-weight: 700 !important;
+        letter-spacing: -0.02em;
+    }
+    .clock-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+        font-variant-numeric: tabular-nums;
     }
 
     /* folded away along with the gap under it, but still focusable, so type-to-search
@@ -2033,7 +2454,7 @@
     .clear-button {
         position: absolute;
         top: calc(50% - 14px);
-        right: 10px;
+        right: var(--clear-right, 10px);
         display: grid;
         place-items: center;
         width: 28px;

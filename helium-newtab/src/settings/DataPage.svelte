@@ -95,9 +95,12 @@
     {#if !WEB && fromZip()}
         <Toggle bind:checked={settings.updateCheck} onchange={emphasize} name={t("check_for_updates")} desc={t("updates_source")} />
     {/if}
-    <!-- one row: name, version and author, the project page on the right -->
-    <Row name="Shimmer Tab" desc="{t('version', { version })} · {t('made_by')} Dmytrii Savin">
-        <Link href="https://github.com/dmitthedazed/shimmer-tab">GitHub</Link>
+    <!-- Glint Tab version on fork row; upstream base attribution kept intact -->
+    <Row name={t("fork_title")} desc="{t('version', { version })} · {t('fork_desc')}">
+        <Link href="https://github.com/white-wolf-err/glint-tab">{t("fork_source")}</Link>
+    </Row>
+    <Row name="Shimmer Tab" desc="Base v2.0.0 · {t('made_by')} Dmytrii Savin">
+        <Link href="https://github.com/dmitthedazed/shimmer-tab">{t("upstream")}</Link>
     </Row>
 </List>
 

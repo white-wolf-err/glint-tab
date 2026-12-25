@@ -1,10 +1,20 @@
 <script lang="ts">
-    import { IconWorld } from "@imput/helium-prism";
+    import { IconWorld, Button, Toggle } from "@imput/helium-prism";
     import { t } from "../i18n";
     import { grow } from "../motion";
     import { grant, WEB } from "../permissions.svelte";
     import { isDark } from "../scheme.svelte";
     import { THEMES } from "../themes";
+    import {
+        canWatchFile,
+        importLocalThemeFile,
+        reloadThemes,
+        selectTheme,
+        setAutoReload,
+        stopWatchingLocalFile,
+        themeState,
+        watchLocalThemeFile,
+    } from "../extras/themes.svelte";
     import type { Settings } from "../storage.svelte";
     import Row from "../Row.svelte";
     import Swatches from "../Swatches.svelte";
@@ -31,20 +41,31 @@
 
     // one source of colors at a time; a palette wins if an old setup has both (App.svelte)
     // "Colors from picture" goes before both, so then none is marked
+    let fileInput: HTMLInputElement | undefined = $state();
+
     const chosen = $derived(
-        settings.pictureColors && settings.background === "image"
+        themeState.activeData
             ? null
-            : settings.theme || (settings.browserTheme && !WEB ? BROWSER : ""),
+            : settings.pictureColors && settings.background === "image"
+              ? null
+              : settings.theme || (settings.browserTheme && !WEB ? BROWSER : ""),
     );
 
     // the name by the heading: the hovered tile's, or the chosen one's
     let hovered: string | null = $state(null);
     const shown = $derived(hovered ?? chosen);
     const shownName = $derived(
-        shown === null ? t("picture_colors") : shown === BROWSER ? t("browser_colors") : (themes.find((x) => x.id === shown) ?? themes[0]).name,
+        hovered === null && themeState.activeData
+            ? themeState.activeData.name
+            : shown === null
+              ? t("picture_colors")
+              : shown === BROWSER
+                ? t("browser_colors")
+                : (themes.find((x) => x.id === shown) ?? themes[0]).name,
     );
 
     function pick(id: string) {
+        if (themeState.activeData) void selectTheme("default");
         settings.pictureColors = false;
         settings.browserTheme = id === BROWSER;
         settings.theme = id === BROWSER ? "" : id;
@@ -100,6 +121,49 @@
             <p class="s-note why">{t(themeSource === "no-access" ? "theme_needs_file_access" : "theme_no_browser_color")}</p>
         </div>
     {/if}
+    <div class="custom-theme">
+        <List>
+            <Row
+                name={t("theme_custom_file")}
+                desc={themeState.watchingName ? t("theme_watching", { name: themeState.watchingName }) : t("theme_custom_desc")}
+            >
+                <div class="theme-btns">
+                    {#if canWatchFile()}
+                        <Button onclick={() => void watchLocalThemeFile()}>{t("theme_watch")}</Button>
+                    {:else}
+                        <Button onclick={() => fileInput?.click()}>{t("upload")}</Button>
+                    {/if}
+                    {#if themeState.watchingName || themeState.activeData}
+                        <Button transparent onclick={() => void stopWatchingLocalFile()}>{t("theme_stop")}</Button>
+                    {:else}
+                        <Button transparent onclick={() => void reloadThemes()}>{t("theme_reload")}</Button>
+                    {/if}
+                </div>
+            </Row>
+            {#if themeState.activeData && !themeState.watchingName}
+                <Toggle
+                    checked={themeState.autoReload}
+                    onchange={(on) => setAutoReload(on)}
+                    name={t("theme_auto_reload")}
+                    desc={t("theme_auto_reload_desc")}
+                />
+            {/if}
+        </List>
+        <input
+            bind:this={fileInput}
+            class="s-file"
+            type="file"
+            accept="application/json,.json"
+            onchange={(e) => {
+                const f = e.currentTarget.files?.[0];
+                if (f) void importLocalThemeFile(f);
+                if (fileInput) fileInput.value = "";
+            }}
+        />
+        {#if themeState.error}
+            <p class="s-note why theme-err" role="alert">{themeState.error}</p>
+        {/if}
+    </div>
 </Section>
 
 <style>
@@ -179,5 +243,19 @@
 
     i:last-child {
         background: var(--ink);
+    }
+
+    .custom-theme {
+        margin-top: 8px;
+    }
+
+    .theme-btns {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .theme-err {
+        color: var(--danger);
     }
 </style>

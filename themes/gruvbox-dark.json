@@ -1,0 +1,23 @@
+{
+  "name": "Gruvbox Dark",
+  "author": "morhetz",
+  "scheme": "dark",
+  "colors": {
+    "--bg-surface": "#282828",
+    "--background": "#282828",
+    "--primary": "#ebdbb2",
+    "--secondary": "#d5c4a1",
+    "--tertiary": "#a89984",
+    "--white": "#282828",
+    "--helium-blue": "#d79921",
+    "--helium-blue-hover": "#fabd2f",
+    "--helium-blue-press": "#b57614",
+    "--helium-elevated": "#d79921",
+    "--tooltip-bg": "#3c3836",
+    "--bg-gradient-start": "#1d2021",
+    "--bg-gradient-end": "#3c3836",
+    "--stars-top": "#1d2021",
+    "--stars-bottom": "#504945",
+    "--star-color": "#fbf1c7"
+  }
+}

@@ -4,6 +4,7 @@
     import type { Settings } from "../storage.svelte";
     import Row from "../Row.svelte";
     import Segmented from "../Segmented.svelte";
+    import { extras, saveExtras, type ClockVariant } from "../extras/extrasState.svelte";
     import List from "./List.svelte";
 
     let { settings = $bindable(), emphasize }: { settings: Settings; emphasize: () => void } = $props();
@@ -32,5 +33,23 @@
             />
         </Row>
         <Toggle bind:checked={settings.seconds} onchange={emphasize} name={t("seconds")} />
+        <Row name={t("clock_style")} desc={t("clock_style_desc")}>
+            <Segmented
+                small
+                options={[
+                    { value: "minimal", label: t("clock_minimal") },
+                    { value: "bold", label: t("clock_bold") },
+                    { value: "mono", label: t("clock_mono") },
+                    { value: "analog", label: t("clock_analog") },
+                ]}
+                value={extras.clockVariant}
+                label={t("clock_style")}
+                onchange={(v) => {
+                    extras.clockVariant = v as ClockVariant;
+                    saveExtras();
+                    emphasize();
+                }}
+            />
+        </Row>
     </div>
 </List>
