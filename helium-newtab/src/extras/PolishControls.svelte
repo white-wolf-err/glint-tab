@@ -82,6 +82,8 @@
                     <div class="more" transition:grow>
                         <Row name={t("custom_greeting")}>
                             <Input
+                                id="glint-custom-greeting"
+                                name="customGreeting"
                                 small
                                 width="190px"
                                 bind:value={extras.customGreeting}

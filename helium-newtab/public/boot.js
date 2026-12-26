@@ -13,7 +13,13 @@
         if (!/^data:image\/[a-z]+;base64,[\w+/=]+$/.test(thumbs[id])) return;
         const look = looks[id];
         const scrim = look?.scrim[Math.max(0, [0, 8, 20, 40].indexOf(settings.imageBlur))] ?? 0.65;
-        const alpha = settings.wallpaperDim === false ? 0 : scrim * (settings.effects === "beauty" ? 0.5 : 1);
+        let alpha = settings.wallpaperDim === false ? 0 : scrim * (settings.effects === "beauty" ? 0.5 : 1);
+        try {
+            const ex = JSON.parse(localStorage.getItem("shimmer-extras-v1") || "null");
+            if (settings.wallpaperDim !== false && typeof ex?.wallpaperDimIntensity === "number" && Number.isFinite(ex.wallpaperDimIntensity)) {
+                alpha = Math.min(1, Math.max(0, Math.round(ex.wallpaperDimIntensity) / 100));
+            }
+        } catch {}
         const veil = `rgb(${look?.light ? "255 255 255" : "0 0 0"} / ${alpha})`;
         // the picture's own place in the window (src/framing.ts), over its copy that fills it
         const f = frames?.[id];

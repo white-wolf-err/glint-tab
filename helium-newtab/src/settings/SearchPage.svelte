@@ -30,6 +30,8 @@
 <List>
     <Row name={t("search_engine")}>
         <Dropdown
+            id="glint-search-engine"
+            name="searchEngine"
             width="166px"
             aria-label={t("search_engine")}
             value={settings.engine}
@@ -45,6 +47,8 @@
         <div class="more" transition:grow>
             <Row name={t("custom_engine")} desc={t("custom_engine_url")}>
                 <Input
+                    id="glint-custom-engine"
+                    name="customEngine"
                     small
                     width="200px"
                     bind:value={settings.customEngine}

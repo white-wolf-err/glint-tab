@@ -151,6 +151,8 @@
         </List>
         <input
             bind:this={fileInput}
+            id="glint-theme-file"
+            name="themeFile"
             class="s-file"
             type="file"
             accept="application/json,.json"

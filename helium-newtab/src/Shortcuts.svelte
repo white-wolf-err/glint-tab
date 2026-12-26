@@ -445,15 +445,25 @@
         filter: drop-shadow(0 0 9px var(--halo-soft));
     }
 
-    /* the plate under "+" darkens with the halo, so the icon holds on a bright picture */
+    /* translucent frosted glass matching the search bar & corner buttons */
     :global(:root[data-picture]) .add-icon,
     :global(:root[data-picture]) .folder-icon {
-        background: color-mix(in srgb, var(--veil) calc(var(--halo) * 100%), var(--helium-elevated-7));
+        background: color-mix(in srgb, var(--veil) min(22%, calc(var(--halo) * 30%)), var(--helium-elevated-7));
+        backdrop-filter: var(--glass-filter);
+        box-shadow:
+            inset 0 0 0 1px var(--helium-elevated-15),
+            inset 0 1px 0 var(--surface-highlight);
     }
 
     :global(:root[data-picture]) .add:hover .add-icon,
     :global(:root[data-picture]) .tile:hover .folder-icon {
-        background: color-mix(in srgb, var(--veil) calc(var(--halo) * 100%), var(--helium-elevated-10));
+        background: color-mix(in srgb, var(--veil) min(30%, calc(var(--halo) * 40%)), var(--helium-elevated-10));
+    }
+
+    :global(:root[data-custom-glass]) .add-icon,
+    :global(:root[data-custom-glass]) .folder-icon {
+        background: color-mix(in srgb, var(--veil, var(--background)) var(--search-veil-alpha), transparent);
+        backdrop-filter: var(--glass-filter);
     }
 
     .add-icon {

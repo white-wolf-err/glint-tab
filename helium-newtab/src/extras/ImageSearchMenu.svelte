@@ -100,6 +100,8 @@
         <input
             bind:this={urlInput}
             bind:value={imgUrl}
+            id="glint-image-search-url"
+            name="imageUrl"
             type="url"
             placeholder="https://example.com/image.jpg"
             aria-label={t("img_search_url")}
@@ -129,7 +131,8 @@
         width: min(328px, calc(100vw - 32px));
         padding: 12px;
         border-radius: 16px;
-        background: var(--background);
+        background: var(--surface-glass-bg);
+        backdrop-filter: var(--glass-filter);
         outline: 1.5px solid var(--helium-elevated-15);
         outline-offset: -1.5px;
         box-shadow: 4px 8px 28px 0 var(--tooltip-shadow, rgb(0 0 0 / 0.3));

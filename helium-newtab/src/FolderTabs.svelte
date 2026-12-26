@@ -312,10 +312,17 @@
         text-shadow: var(--text-halo);
     }
 
-    /* on a bright picture the plates darken with the halo, like the ones under the icons */
+    /* translucent frosted glass matching the search bar & corner buttons */
     :global(:root[data-picture]) .tab-indicator,
     :global(:root[data-picture]) .tool {
-        background: color-mix(in srgb, var(--veil) calc(var(--halo) * 100%), var(--helium-elevated-10)) !important;
+        background: color-mix(in srgb, var(--veil) min(22%, calc(var(--halo) * 30%)), var(--helium-elevated-7)) !important;
+        backdrop-filter: var(--glass-filter);
+    }
+
+    :global(:root[data-custom-glass]) .tab-indicator,
+    :global(:root[data-custom-glass]) .tool {
+        background: color-mix(in srgb, var(--veil, var(--background)) var(--search-veil-alpha), transparent) !important;
+        backdrop-filter: var(--glass-filter);
     }
 
     @media (prefers-reduced-motion: reduce) {

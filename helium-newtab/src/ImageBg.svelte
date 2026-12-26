@@ -4,10 +4,10 @@
     import { wallpaper, loadWallpaper, lookAt } from "./wallpaper.svelte";
     import { ms } from "./motion";
 
-    /** blur radius in px; veil: how much of the readability veil is drawn (0: off); play: GIFs and
-     * videos move */
-    type Props = { blur?: number; veil?: number; play?: boolean };
-    let { blur = 0, veil = 1, play = true }: Props = $props();
+    /** blur radius in px; veil: how much of the readability veil is drawn (0: off);
+     * dimOverride: explicit veil opacity in [0, 1] when set; play: GIFs and videos move */
+    type Props = { blur?: number; veil?: number; dimOverride?: number | null; play?: boolean };
+    let { blur = 0, veil = 1, dimOverride = null, play = true }: Props = $props();
 
     // A new tab starts from the picture's small preview (known at once, from localStorage), blurred,
     // so no other color shows while IndexedDB hands over the real one.
@@ -33,7 +33,7 @@
     const moves = $derived(!!wallpaper.animUrl && !still && (play || !wallpaper.video));
     const src = $derived(moves ? wallpaper.animUrl : wallpaper.url);
     // veil worked out at import for how much blur is on, so text always reads
-    const look = $derived(lookAt(blur, veil));
+    const look = $derived(lookAt(blur, veil, dimOverride));
 
     // a new picture fades in over the previous one, which is dropped once it is covered
     type Layer = { key: number; src: string; still: string; video: boolean; frame: Frame | null; shown: boolean };

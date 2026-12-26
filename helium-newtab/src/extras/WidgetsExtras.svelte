@@ -11,7 +11,6 @@
         { id: "notes", nameKey: "widget_notes", descKey: "widget_notes_desc" },
         { id: "pomodoro", nameKey: "widget_pomodoro", descKey: "widget_pomodoro_desc" },
         { id: "todo", nameKey: "widget_todo", descKey: "widget_todo_desc" },
-        { id: "worldClock", nameKey: "widget_world_clock", descKey: "widget_world_clock_desc" },
     ];
 </script>
 

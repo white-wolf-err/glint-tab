@@ -14,6 +14,7 @@
 <script lang="ts">
     import { arrows } from "./settings/radios";
 
+    const colorId = $props.id();
     type Preset = { value: string; label: string; color: string };
     let {
         value = $bindable(),
@@ -71,6 +72,8 @@
         onfocusin={aim}
     >
         <input
+            id={colorId}
+            name={colorId}
             type="color"
             aria-label={t("custom_color")}
             tabindex={custom ? 0 : -1}

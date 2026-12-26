@@ -57,7 +57,7 @@
     });
 </script>
 
-<div bind:this={root} class="cal-pop" role="dialog" aria-label={monthLabel} transition:pop={{ from: 0.94, duration: 180 }}>
+<div bind:this={root} class="cal-pop" role="dialog" aria-label={monthLabel} transition:pop={{ from: 0.95, y: -6, duration: 180 }}>
     <div class="cal-head">
         <h3>{monthLabel}</h3>
         <div class="cal-nav">
@@ -91,17 +91,18 @@
 <style>
     .cal-pop {
         position: fixed;
-        top: 56px;
-        left: 50%;
+        top: calc(28px + var(--bar-font-size, 14px) * 1.45);
+        inset-inline: 0;
+        margin-inline: auto;
         z-index: 40;
         width: min(332px, calc(100vw - 24px));
         padding: 18px 20px 16px;
         border-radius: 20px;
         color: var(--primary);
-        background: color-mix(in srgb, var(--background) 84%, transparent);
-        backdrop-filter: blur(22px) saturate(1.3);
+        background: var(--surface-glass-bg);
+        backdrop-filter: var(--glass-filter);
         box-shadow: 0 0 0 1px var(--helium-elevated-15), 0 18px 48px rgb(0 0 0 / 0.35);
-        transform: translateX(-50%);
+        transform-origin: top center;
     }
 
     .cal-head {

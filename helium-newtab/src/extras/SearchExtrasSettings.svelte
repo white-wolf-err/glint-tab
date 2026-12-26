@@ -184,6 +184,8 @@
     <List>
         <Row name={t("ai_engine")} desc={t("ai_engine_desc")}>
             <Dropdown
+                id="glint-ai-engine"
+                name="aiEngine"
                 width="176px"
                 aria-label={t("ai_engine")}
                 value={extras.aiEngine}
@@ -198,6 +200,8 @@
             <div class="more" transition:grow>
                 <Row name={t("custom_engine")} desc={t("custom_engine_url")}>
                     <Input
+                        id="glint-ai-custom-engine"
+                        name="aiCustomEngine"
                         small
                         width="190px"
                         bind:value={extras.aiCustomEngine}
@@ -211,6 +215,8 @@
         {/if}
         <Row name={t("incognito_engine")} desc={t("incognito_engine_desc")}>
             <Dropdown
+                id="glint-incognito-engine"
+                name="incognitoEngine"
                 width="176px"
                 aria-label={t("incognito_engine")}
                 value={extras.incognitoEngine}
@@ -225,6 +231,8 @@
             <div class="more" transition:grow>
                 <Row name={t("custom_engine")} desc={t("custom_engine_url")}>
                     <Input
+                        id="glint-incognito-custom-engine"
+                        name="incognitoCustomEngine"
                         small
                         width="190px"
                         bind:value={extras.incognitoCustomEngine}
@@ -239,6 +247,8 @@
         {/if}
         <Row name={t("img_search_engine")}>
             <Dropdown
+                id="glint-image-search-engine"
+                name="imageSearchEngine"
                 width="176px"
                 aria-label={t("img_search_engine")}
                 value={extras.imageSearchEngine}

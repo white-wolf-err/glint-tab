@@ -44,14 +44,14 @@
 
 <div class="todo">
     <form onsubmit={addTodo}>
-        <input bind:value={draft} placeholder={t("todo_add_placeholder")} aria-label={t("todo_add_placeholder")} />
+        <input id="glint-todo-draft" name="todoDraft" bind:value={draft} placeholder={t("todo_add_placeholder")} aria-label={t("todo_add_placeholder")} />
     </form>
     {#if extras.todos.length}
         <ul>
             {#each extras.todos as item (item.id)}
                 <li class:done={item.done}>
                     <label>
-                        <input type="checkbox" checked={item.done} onchange={() => toggle(item.id)} />
+                        <input id="glint-todo-{item.id}" name="todo-{item.id}" type="checkbox" checked={item.done} onchange={() => toggle(item.id)} />
                         <span>{item.text}</span>
                     </label>
                     <button type="button" aria-label={t("remove")} onclick={() => remove(item.id)}>×</button>

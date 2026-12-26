@@ -1,6 +1,5 @@
 <script lang="ts">
-    // Anchored weather forecast popover: opens on hover (with intent delay), focus,
-    // or click/tap without chasing the cursor, clamped cleanly inside the viewport.
+    // Anchored weather forecast popover: opens on click/tap, clamped cleanly inside the viewport.
     import { tick } from "svelte";
     import { t } from "./i18n";
     import { ms, panelPop, pop, speed } from "./motion";
@@ -11,21 +10,16 @@
         weather: Weather;
         hour12: boolean;
         compact?: boolean;
+        open?: boolean;
     };
-    let { weather: w, hour12, compact = false }: Props = $props();
+    let { weather: w, hour12, compact = false, open = $bindable(false) }: Props = $props();
 
     const info = $derived(describe(w.code));
     const id = $props.id();
 
     let trigger: HTMLButtonElement | undefined = $state();
     let card: HTMLDivElement | undefined = $state();
-    let open = $state(false);
-    let pinned = $state(false);
     let pos = $state({ left: 0, top: 0, originX: "50%" });
-
-    let enterTimer: ReturnType<typeof setTimeout> | undefined;
-    let leaveTimer: ReturnType<typeof setTimeout> | undefined;
-    let suppressFocusOpen = false;
 
     const weekRange = $derived.by(() => {
         const days = w.days?.slice(1) ?? [];
@@ -34,11 +28,6 @@
         const max = Math.max(...days.map((d) => d.high));
         return { min, span: Math.max(1, max - min) };
     });
-
-    function clearTimers() {
-        clearTimeout(enterTimer);
-        clearTimeout(leaveTimer);
-    }
 
     function place() {
         if (!trigger || !card) return;
@@ -55,43 +44,29 @@
         pos = { left, top, originX };
     }
 
-    async function show() {
-        clearTimers();
-        if (!open) open = true;
-        await tick();
-        if (!card) return;
-        if (!card.matches(":popover-open")) card.showPopover();
-        place();
-    }
-
     function closePopover() {
         if (!open && card?.matches(":popover-open")) card.hidePopover();
     }
 
+    $effect(() => {
+        if (open) {
+            void tick().then(() => {
+                if (!open || !card) return;
+                if (!card.matches(":popover-open")) card.showPopover();
+                place();
+            });
+        } else if (speed()) {
+            closePopover();
+        }
+    });
+
     function hide() {
-        clearTimers();
-        pinned = false;
         if (!open) return;
         open = false;
-        if (speed()) closePopover();
-    }
-
-    function onEnter() {
-        clearTimeout(leaveTimer);
-        if (open) return;
-        enterTimer = setTimeout(show, 120);
-    }
-
-    function onLeave() {
-        clearTimeout(enterTimer);
-        if (pinned) return;
-        leaveTimer = setTimeout(hide, 120);
     }
 
     function onToggle() {
-        if (pinned && open) return hide();
-        pinned = true;
-        void show();
+        open = !open;
     }
 
     function onKeyDown(e: KeyboardEvent) {
@@ -99,10 +74,7 @@
             e.preventDefault();
             e.stopPropagation();
             hide();
-            // Chromium marks trigger :focus-visible after Escape, so guard against instant re-open.
-            suppressFocusOpen = true;
             trigger?.focus();
-            queueMicrotask(() => (suppressFocusOpen = false));
         }
     }
 
@@ -124,10 +96,6 @@
     aria-expanded={open}
     aria-controls={id}
     onclick={onToggle}
-    onpointerenter={onEnter}
-    onpointerleave={onLeave}
-    onfocus={(e) => !suppressFocusOpen && e.currentTarget.matches(":focus-visible") && show()}
-    onblur={() => !pinned && onLeave()}
 >
     {#key `${w.code}${w.day}`}
         <span class="wi" in:pop={{ duration: ms(200) }}>
@@ -149,8 +117,6 @@
     style:transform-origin="{pos.originX} top"
     role="region"
     aria-label="{[w.place, w.country].filter(Boolean).join(', ') || t('weather')}"
-    onpointerenter={() => clearTimeout(leaveTimer)}
-    onpointerleave={onLeave}
 >
     {#if open}
         <div

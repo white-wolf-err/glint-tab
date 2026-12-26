@@ -180,7 +180,7 @@ The **Stars** wallpaper (`--stars-top`, `--stars-bottom`, `--star-color`) and **
 
 **The concept.** Everything optional defaults to **off** inside [`extras`](reference.md#extras) and mounts only when enabled:
 
-- **Widgets (`WidgetHost.svelte`):** 4 corner widgets defined by [`WidgetId`](reference.md#widgetid) and placed across [`WIDGET_POSITIONS`](reference.md#widget_positions) with clamped resize bounds (`220–620 px` wide, `120–600 px` tall). Timers (`WorldClockWidget`, `PomodoroWidget`) run only while mounted/active.
+- **Widgets (`WidgetHost.svelte`):** 3 corner widgets defined by [`WidgetId`](reference.md#widgetid) and placed across [`WIDGET_POSITIONS`](reference.md#widget_positions) with clamped resize bounds (`220–620 px` wide, `120–600 px` tall). Timers (`PomodoroWidget`) run only while mounted/active; world clocks live in the top-bar clock popover (`WorldClockPopover.svelte`).
 - **Popups:** `WeatherPopup.svelte` calls Open-Meteo only when opened and caches responses in `localStorage["weather-ext-v1"]`. `MiniCalendar.svelte` runs entirely offline.
 - **Command palette (`CommandPalette.svelte`):** Opened with `Ctrl+K` / `Cmd+K`; searches shortcuts, **custom bangs**, **themes**, **brand presets**, **widgets**, actions, and Settings tabs.
 - **Logo, greeting, and clock polish:** [`LOGO_SCALES`](reference.md#logo_scales) (`sm`, `md`, `lg`), [`resolveLogoTint`](reference.md#resolvelogotint) (`""`, `"accent"`, or hex), [`GreetingMode`](reference.md#greetingmode) (`"all"`, `"calm"`, `"custom"`), and [`ClockVariant`](reference.md#clockvariant) (`"minimal"`, `"bold"`, `"mono"`, `"analog"`).

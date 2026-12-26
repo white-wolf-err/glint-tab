@@ -28,6 +28,8 @@
     <div class={["more", !settings.logoShown && "off"]} inert={!settings.logoShown}>
         <Row name={t("logo_text")}>
             <Dropdown
+                id="glint-logo-text"
+                name="logoText"
                 width="166px"
                 aria-label={t("logo_text")}
                 options={texts}

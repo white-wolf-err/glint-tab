@@ -80,6 +80,8 @@
 </List>
 <input
     bind:this={importInput}
+    id="glint-backup-file"
+    name="backupFile"
     class="s-file"
     type="file"
     accept="application/json,.json"

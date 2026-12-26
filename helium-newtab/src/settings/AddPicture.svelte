@@ -37,6 +37,8 @@
 
 <input
     bind:this={input}
+    id="glint-wallpaper-file"
+    name="wallpaperFile"
     class="s-file"
     type="file"
     accept="image/*,video/*"

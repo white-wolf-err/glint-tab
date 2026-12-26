@@ -280,11 +280,18 @@ export const wallpaper = $state<{
 export const adjust = $state({ open: false });
 
 /** scheme, veil and halo for this blur level. `veil`: how much of the veil is drawn, 0 when it is
- * off; what it then leaves uncovered, the halo takes over */
-export function lookAt(blur: number, veil = 1) {
+ * off; what it then leaves uncovered, the halo takes over. `scrimOverride`: explicit opacity in
+ * [0, 1] when the user sets a custom dim intensity bar value. */
+export function lookAt(blur: number, veil = 1, scrimOverride: number | null = null) {
     const look = wallpaper.look ?? WORST;
     const i = Math.max(0, BLURS.indexOf(blur));
-    if (!veil && look.bare) return { light: look.bare.light, scrim: 0, halo: look.bare.halo[i] };
+    const effective = scrimOverride === 0 ? 0 : veil;
+    if (!effective && look.bare) return { light: look.bare.light, scrim: 0, halo: look.bare.halo[i] };
+    if (scrimOverride !== null && veil > 0) {
+        const scrim = Math.min(1, Math.max(0, scrimOverride));
+        const full = look.halo[i] ? look.scrim[i] + look.halo[i] * (1 - look.scrim[i]) : look.scrim[i];
+        return { light: look.light, scrim, halo: scrim >= full || scrim >= 1 ? 0 : (full - scrim) / (1 - scrim) };
+    }
     const scrim = look.scrim[i] * veil;
     const full = look.halo[i] ? look.scrim[i] + look.halo[i] * (1 - look.scrim[i]) : look.scrim[i];
     return { light: look.light, scrim, halo: veil === 1 ? look.halo[i] : (full - scrim) / (1 - scrim) };

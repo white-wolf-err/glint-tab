@@ -1,7 +1,7 @@
 // Self-contained state for optional fork features (widgets, custom bangs, polish, clock variants).
 // Persisted to localStorage so upstream storage.svelte.ts and chrome.storage.sync stay clean.
 
-export type WidgetId = "notes" | "pomodoro" | "todo" | "worldClock";
+export type WidgetId = "notes" | "pomodoro" | "todo";
 export type WidgetPos =
     | "top-left"
     | "top-center"
@@ -17,6 +17,21 @@ export type CustomBang = { trigger: string; service: string; url: string };
 export type LogoSize = "sm" | "md" | "lg";
 export type GreetingMode = "all" | "calm" | "custom";
 export type ClockVariant = "minimal" | "bold" | "mono" | "analog";
+export type AmbientEffect =
+    | "none"
+    | "aurora"
+    | "snow"
+    | "fog"
+    | "waves"
+    | "prism"
+    | "bokeh"
+    | "dust"
+    | "petals"
+    | "leaves"
+    | "bubbles"
+    | "rain"
+    | "meteor";
+export type EffectIntensity = "subtle" | "normal" | "rich" | "extra";
 export type ImageEngineId = "lens" | "bing" | "yandex" | "tineye";
 export type AiEngineId = "google" | "perplexity" | "chatgpt" | "duckai" | "claude" | "custom";
 export type SearchActionId = "image" | "voice" | "ai" | "incognito";
@@ -101,6 +116,39 @@ export const LOGO_SCALES: Record<LogoSize, number> = {
     lg: 1.25,
 };
 
+export const DATE_FORMAT_PRESETS: readonly { value: string; label: string }[] = [
+    { value: "", label: "Auto" },
+    { value: "DDD, D MMM", label: "Sat, 26 Dec" },
+    { value: "DDDD, MMM D", label: "Saturday, Dec 26" },
+    { value: "DD/MM/YYYY", label: "26/12/2026" },
+    { value: "MM/DD/YYYY", label: "12/26/2026" },
+    { value: "YYYY-MM-DD", label: "2026-12-26" },
+] as const;
+
+/** Formats a Date with simple tokens (YYYY, YY, MMMM, MMM, MM, M, DDDD, DDD, DD, D). */
+export function formatCustomDate(date: Date, pattern: string): string {
+    const p = pattern.trim();
+    if (!p) {
+        return date.toLocaleDateString([], { weekday: "short", day: "numeric", month: "long" });
+    }
+    const y = date.getFullYear();
+    const m = date.getMonth() + 1;
+    const d = date.getDate();
+    const tokens: Record<string, string> = {
+        YYYY: String(y),
+        YY: String(y).slice(-2),
+        MMMM: date.toLocaleDateString([], { month: "long" }),
+        MMM: date.toLocaleDateString([], { month: "short" }),
+        MM: String(m).padStart(2, "0"),
+        M: String(m),
+        DDDD: date.toLocaleDateString([], { weekday: "long" }),
+        DDD: date.toLocaleDateString([], { weekday: "short" }),
+        DD: String(d).padStart(2, "0"),
+        D: String(d),
+    };
+    return p.replace(/YYYY|YY|MMMM|MMM|MM|M|DDDD|DDD|DD|D/g, (tok) => tokens[tok] ?? tok);
+}
+
 export type ExtrasState = {
     widgets: Record<WidgetId, WidgetPlacement>;
     notesText: string;
@@ -112,12 +160,20 @@ export type ExtrasState = {
     greetingMode: GreetingMode;
     customGreeting: string;
     clockVariant: ClockVariant;
+    dateFormat: string;
+    barFontSize: number;
+    ambientEffect: AmbientEffect;
+    effectIntensity: EffectIntensity;
+    /** Glass transparency percentage (0 = solid, 100 = fully clear), or null for Auto. */
+    glassTransparency: number | null;
     aiEngine: AiEngineId;
     aiCustomEngine: string;
     incognitoEngine: string;
     incognitoCustomEngine: string;
     imageSearchEngine: ImageEngineId;
     searchActions: SearchActionsConfig;
+    /** Custom scrim opacity in 0–100, or null to use the automatic per-picture dim level. */
+    wallpaperDimIntensity: number | null;
 };
 
 const KEY = "shimmer-extras-v1";
@@ -127,7 +183,6 @@ const DEFAULTS: ExtrasState = {
         notes: { enabled: false, pos: "bottom-left" },
         pomodoro: { enabled: false, pos: "top-right" },
         todo: { enabled: false, pos: "top-left" },
-        worldClock: { enabled: false, pos: "bottom-right" },
     },
     notesText: "",
     todos: [],
@@ -143,6 +198,11 @@ const DEFAULTS: ExtrasState = {
     greetingMode: "all",
     customGreeting: "",
     clockVariant: "minimal",
+    dateFormat: "",
+    barFontSize: 14,
+    ambientEffect: "none",
+    effectIntensity: "normal",
+    glassTransparency: null,
     aiEngine: "google",
     aiCustomEngine: "",
     incognitoEngine: "duckduckgo",
@@ -157,6 +217,7 @@ const DEFAULTS: ExtrasState = {
             incognito: false,
         },
     },
+    wallpaperDimIntensity: null,
 };
 
 const VALID_POS = new Set<string>(WIDGET_POSITIONS.map((p) => p.value));
@@ -226,6 +287,36 @@ function normalizeExtras(raw: unknown): ExtrasState {
             obj.clockVariant === "bold" || obj.clockVariant === "mono" || obj.clockVariant === "analog"
                 ? obj.clockVariant
                 : "minimal",
+        dateFormat: typeof obj.dateFormat === "string" ? obj.dateFormat.slice(0, 64) : "",
+        barFontSize:
+            typeof obj.barFontSize === "number" && Number.isFinite(obj.barFontSize)
+                ? Math.min(28, Math.max(11, Math.round(obj.barFontSize)))
+                : 14,
+        ambientEffect:
+            obj.ambientEffect === "aurora" ||
+            obj.ambientEffect === "snow" ||
+            obj.ambientEffect === "fog" ||
+            obj.ambientEffect === "waves" ||
+            obj.ambientEffect === "prism" ||
+            obj.ambientEffect === "bokeh" ||
+            obj.ambientEffect === "dust" ||
+            obj.ambientEffect === "petals" ||
+            obj.ambientEffect === "leaves" ||
+            obj.ambientEffect === "bubbles" ||
+            obj.ambientEffect === "rain" ||
+            obj.ambientEffect === "meteor"
+                ? obj.ambientEffect
+                : "none",
+        effectIntensity:
+            obj.effectIntensity === "subtle" ||
+            obj.effectIntensity === "rich" ||
+            obj.effectIntensity === "extra"
+                ? obj.effectIntensity
+                : "normal",
+        glassTransparency:
+            typeof obj.glassTransparency === "number" && Number.isFinite(obj.glassTransparency)
+                ? Math.min(100, Math.max(0, Math.round(obj.glassTransparency)))
+                : null,
         aiEngine:
             obj.aiEngine === "custom" || (obj.aiEngine && obj.aiEngine in AI_ENGINES)
                 ? obj.aiEngine
@@ -237,6 +328,10 @@ function normalizeExtras(raw: unknown): ExtrasState {
         imageSearchEngine:
             obj.imageSearchEngine && obj.imageSearchEngine in IMAGE_ENGINES ? obj.imageSearchEngine : "lens",
         searchActions: normalizeSearchActions(obj.searchActions),
+        wallpaperDimIntensity:
+            typeof obj.wallpaperDimIntensity === "number" && Number.isFinite(obj.wallpaperDimIntensity)
+                ? Math.min(100, Math.max(0, Math.round(obj.wallpaperDimIntensity)))
+                : null,
     };
 }
 

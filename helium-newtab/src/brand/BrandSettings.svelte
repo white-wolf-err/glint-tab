@@ -101,6 +101,8 @@
                     {/if}
                     <input
                         bind:this={inputs[slot.kind]}
+                        id="glint-brand-{slot.kind}"
+                        name="brand-{slot.kind}"
                         class="s-file"
                         type="file"
                         accept={ACCEPT}
@@ -119,6 +121,8 @@
     <div class="more" transition:grow>
         <Row name={t("browser_logo")} desc={settings.browserLogo === "auto" ? t("brand_auto_hint") : undefined}>
             <Dropdown
+                id="glint-browser-logo"
+                name="browserLogo"
                 width="176px"
                 aria-label={t("browser_logo")}
                 value={settings.browserLogo}

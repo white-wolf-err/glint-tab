@@ -43,6 +43,8 @@
 
 <input
     bind:this={input}
+    id="glint-engine-icon-{kind}"
+    name="engine-icon-{kind}"
     class="eng-file"
     type="file"
     accept={ACCEPT}

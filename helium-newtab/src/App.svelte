@@ -40,6 +40,7 @@
     import {
         AI_ENGINES,
         extras,
+        formatCustomDate,
         inIncognitoContext,
         LOGO_SCALES,
         openSearchTarget,
@@ -52,6 +53,7 @@
     import SearchActionIcon from "./extras/SearchActionIcon.svelte";
     import ImageSearchMenu from "./extras/ImageSearchMenu.svelte";
     import MiniCalendar from "./extras/MiniCalendar.svelte";
+    import WorldClockPopover from "./extras/WorldClockPopover.svelte";
     import WidgetHost from "./extras/WidgetHost.svelte";
     import CommandPalette from "./extras/CommandPalette.svelte";
     import ClockFace from "./extras/ClockFace.svelte";
@@ -108,7 +110,7 @@
               : greeting.text,
     );
     let addingShortcuts = $state(false);
-    let calendarOpen = $state(false);
+    let barPopover = $state<"clock" | "calendar" | "weather" | null>(null);
     let paletteOpen = $state(false);
     let imgMenuOpen = $state(false);
     let aiMode = $state(false);
@@ -218,6 +220,7 @@
     const loadWeatherBg = () => (weatherBgView ??= import("./WeatherBg.svelte"));
     const loadSnow = () => (snowView ??= import("./Snow.svelte"));
     const loadSnowCap = () => (snowCapView ??= import("./SnowCap.svelte"));
+    const loadAmbientEffects = () => import("./extras/AmbientEffects.svelte");
     const loadWeatherPopover = () => (weatherPopoverView ??= import("./WeatherPopover.svelte"));
     const loadEngineMenu = () => (engineMenuView ??= import("./EngineMenu.svelte"));
     const loadNotice = () => (noticeView ??= import("./UpdateNotice.svelte"));
@@ -246,9 +249,16 @@
     // (wallpaper.svelte.ts). On load that happens right away; when switching, every color
     // eases over in step with the background reveal.
     const veil = $derived(!settings.wallpaperDim ? 0 : settings.effects === "beauty" ? 0.5 : 1);
-    const look = $derived(bg === "image" ? lookAt(settings.imageBlur, veil) : null);
+    const dimOverride = $derived(extras.wallpaperDimIntensity === null ? null : extras.wallpaperDimIntensity / 100);
+    const look = $derived(bg === "image" ? lookAt(settings.imageBlur, veil, dimOverride) : null);
+    const explicitScheme: Forced = $derived(
+        bg === "image" && settings.pictureColors
+            ? null
+            : themeState.activeData?.scheme ?? themeOf(settings.theme)?.scheme ?? null,
+    );
     const mode: Forced = $derived(
-        look ? (look.light ? "light" : "dark") : bg === "stars" || bg === "weather" ? "dark" : (themeOf(settings.theme)?.scheme ?? null),
+        explicitScheme ??
+            (look ? (look.light ? "light" : "dark") : bg === "stars" || bg === "weather" ? "dark" : null),
     );
     // One source of colors at a time: the picture's (when asked to), else the chosen theme, in the
     // scheme the wallpaper calls for, else the browser's, else Helium's own.
@@ -262,6 +272,7 @@
         root.toggleAttribute("data-picture", !!on);
         // what sits right on a picture or the sky takes no color from the theme (lock.css)
         root.toggleAttribute("data-over", !!on || bg === "weather");
+        root.toggleAttribute("data-over-light", !!on?.light);
         root.style.setProperty("--halo", String(on?.halo ?? 0));
     };
     // Effects (Settings → Layout and effects), read by lock.css; set now so the first paint has it
@@ -269,6 +280,22 @@
     $effect(() => {
         root.dataset.fx = settings.effects;
     });
+    const syncGlass = () => {
+        if (extras.glassTransparency === null) {
+            root.removeAttribute("data-custom-glass");
+            root.style.removeProperty("--search-veil-alpha");
+            root.style.removeProperty("--panel-glass-alpha");
+            root.style.removeProperty("--dialog-glass-alpha");
+        } else {
+            const tr = extras.glassTransparency / 100;
+            root.setAttribute("data-custom-glass", "");
+            root.style.setProperty("--search-veil-alpha", `${Math.round((1 - tr) * 100)}%`);
+            root.style.setProperty("--panel-glass-alpha", `${Math.round(Math.max(6, (1 - tr) * 100))}%`);
+            root.style.setProperty("--dialog-glass-alpha", `${Math.round(Math.max(12, (1 - tr) * 100))}%`);
+        }
+    };
+    syncGlass();
+    $effect(() => void syncGlass());
     // the Black theme: backgrounds with colors of their own go black too
     const black = () => root.toggleAttribute("data-black", !themeState.activeData && theme === THEMES.black);
     black();
@@ -582,7 +609,7 @@
         !!document.activeElement?.closest(".search") ||
         settingsOpen ||
         addingShortcuts ||
-        calendarOpen ||
+        barPopover !== null ||
         paletteOpen ||
         imgMenuOpen ||
         voiceListening ||
@@ -674,9 +701,7 @@
             hour12: settings.hour12,
         }),
     );
-    const date = $derived(
-        now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "long" }),
-    );
+    const date = $derived(formatCustomDate(now, extras.dateFormat));
     // active browser/custom logo and tab favicon follow settings and detected browser
     $effect(() => {
         syncBrandState(settings);
@@ -1159,7 +1184,7 @@
                 {/await}
             {/key}
         {:else if bg === "image"}
-            <ImageBg blur={settings.imageBlur} {veil} play={settings.effects !== "performance"} />
+            <ImageBg blur={settings.imageBlur} {veil} {dimOverride} play={settings.effects !== "performance"} />
         {:else if bg === "weather"}
             {#await loadWeatherBg() then { default: WeatherBg }}
                 <WeatherBg
@@ -1173,6 +1198,19 @@
         {/if}
     </div>
 {/key}
+
+{#if extras.ambientEffect !== "none" && settings.effects !== "performance" && arrived}
+    {#key `${extras.ambientEffect}:${extras.effectIntensity}`}
+        {#await loadAmbientEffects() then { default: AmbientEffects }}
+            <AmbientEffects
+                effect={extras.ambientEffect}
+                intensity={extras.effectIntensity}
+                fps={settings.effects === "beauty" ? 60 : 30}
+                speed={settings.animSpeed}
+            />
+        {/await}
+    {/key}
+{/if}
 
 {#if snowing && arrived}
     {#await loadSnow() then { default: Snow }}
@@ -1206,27 +1244,40 @@
 {/if}
 
 {#if (barClock || barWeather) && arrived && !settings.quiet}
-    <header class={["datetime", side && "side", idle && "idle"]} style:--align={side} transition:pop={{ from: 0.96, y: -4, duration: 200 }}>
+    <header
+        class={["datetime", side && "side", idle && "idle"]}
+        style:--align={side}
+        style:--bar-font-size="{extras.barFontSize}px"
+        transition:pop={{ from: 0.96, y: -4, duration: 200 }}
+    >
         {#if barClock}
             <span class="group" transition:pop={{ from: 0.92, duration: 180 }}>
                 {#if !logoClock}
-                    <!-- a new format (12/24h, seconds) pops in instead of jumping -->
-                    {#if extras.clockVariant === "analog"}
-                        <span class="bar-analog" title={time} in:pop={{ from: 0.85, duration: 200 }}>
-                            <ClockFace {now} size={22} seconds={settings.seconds} />
-                        </span>
-                    {:else}
-                        {#key `${settings.hour12}${settings.seconds}`}
-                            <span class={["time", `clock-${extras.clockVariant}`]} in:pop={{ from: 0.9, duration: 200 }}>{time}</span>
-                        {/key}
-                    {/if}
+                    <button
+                        type="button"
+                        class="wc-trigger"
+                        aria-expanded={barPopover === "clock"}
+                        title={t("world_clock")}
+                        onclick={() => (barPopover = barPopover === "clock" ? null : "clock")}
+                    >
+                        <!-- a new format (12/24h, seconds) pops in instead of jumping -->
+                        {#if extras.clockVariant === "analog"}
+                            <span class="bar-analog" in:pop={{ from: 0.85, duration: 200 }}>
+                                <ClockFace {now} size={Math.round(extras.barFontSize * 1.5)} seconds={settings.seconds} />
+                            </span>
+                        {:else}
+                            {#key `${settings.hour12}${settings.seconds}`}
+                                <span class={["time", `clock-${extras.clockVariant}`]} in:pop={{ from: 0.9, duration: 200 }}>{time}</span>
+                            {/key}
+                        {/if}
+                    </button>
                     <span class="dot" aria-hidden="true">·</span>
                 {/if}
                 <button
                     type="button"
                     class="date cal-trigger"
-                    aria-expanded={calendarOpen}
-                    onclick={() => (calendarOpen = !calendarOpen)}
+                    aria-expanded={barPopover === "calendar"}
+                    onclick={() => (barPopover = barPopover === "calendar" ? null : "calendar")}
                 >{date}</button>
             </span>
         {/if}
@@ -1242,7 +1293,17 @@
                         <span>{barWeather.temp}°</span>
                     </span>
                 {:then { default: WeatherPopover }}
-                    <WeatherPopover weather={barWeather} hour12={settings.hour12} />
+                    <WeatherPopover
+                        weather={barWeather}
+                        hour12={settings.hour12}
+                        bind:open={
+                            () => barPopover === "weather",
+                            (on) => {
+                                if (on) barPopover = "weather";
+                                else if (barPopover === "weather") barPopover = null;
+                            }
+                        }
+                    />
                 {/await}
             </span>
         {/if}
@@ -1250,8 +1311,16 @@
 {/if}
 
 
-{#if calendarOpen && arrived && !settings.quiet}
-    <MiniCalendar onclose={() => (calendarOpen = false)} />
+{#if barPopover === "calendar" && arrived && !settings.quiet}
+    <div style:--bar-font-size="{extras.barFontSize}px">
+        <MiniCalendar onclose={() => { if (barPopover === "calendar") barPopover = null; }} />
+    </div>
+{/if}
+
+{#if barPopover === "clock" && arrived && !settings.quiet}
+    <div style:--bar-font-size="{extras.barFontSize}px">
+        <WorldClockPopover hour12={settings.hour12} onclose={() => { if (barPopover === "clock") barPopover = null; }} />
+    </div>
 {/if}
 
 {#snippet Mark({ height, text = false }: { height: number; text?: boolean })}
@@ -1346,6 +1415,8 @@
                 engineOpen = false;
             }}
             width="100%"
+            id="glint-search-input"
+            name="q"
             type="search"
             role="combobox"
             aria-label={t("search")}
@@ -1885,7 +1956,7 @@
     }
 
     :global(:root[data-picture]) .logo :global(:is(svg, img)) {
-        filter: drop-shadow(0 0 6px var(--halo-soft)) drop-shadow(0 0 14px var(--halo-soft));
+        filter: drop-shadow(0 1px 4px var(--halo-soft));
     }
 
     .logo-variant {
@@ -2077,7 +2148,7 @@
         display: flex;
         justify-content: center;
         gap: 8px;
-        font-size: 14px;
+        font-size: var(--bar-font-size, 14px);
         color: var(--secondary);
         font-variant-numeric: tabular-nums;
         pointer-events: none;
@@ -2135,7 +2206,7 @@
     /* optical edge and top specular highlight on the hero search field */
     .search :global(.input-field) {
         box-shadow:
-            inset 0 0 0 1px var(--helium-elevated-10),
+            inset 0 0 0 1px var(--helium-elevated-15),
             inset 0 1px 0 var(--surface-highlight);
     }
 
@@ -2242,18 +2313,24 @@
         color: var(--danger, #e5534b);
         pointer-events: none;
     }
-    .cal-trigger {
+    .cal-trigger,
+    .wc-trigger {
         all: unset;
         cursor: pointer;
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
         border-radius: 6px;
         padding: 1px 4px !important;
         margin: -1px -4px;
         transition: color calc(140ms * var(--motion, 1)) var(--ease-out);
     }
-    .cal-trigger:hover {
+    .cal-trigger:hover,
+    .wc-trigger:hover {
         color: var(--primary);
     }
-    .cal-trigger:focus-visible {
+    .cal-trigger:focus-visible,
+    .wc-trigger:focus-visible {
         outline: 2px solid var(--helium-elevated);
         outline-offset: 1px;
     }
@@ -2281,13 +2358,28 @@
         pointer-events: none;
     }
 
-    /* on a bright picture the glass field takes on the halo too, so its placeholder holds */
+    /* translucent frosted glass over pictures — capped veil so high-halo walls never turn the bar opaque dark */
     :global(:root[data-picture]) .search :global(.input-field) {
-        background-color: color-mix(in srgb, var(--veil) calc(var(--halo) * 100%), var(--helium-elevated-7));
+        background-color: color-mix(in srgb, var(--veil) min(22%, calc(var(--halo) * 30%)), var(--helium-elevated-7));
+        backdrop-filter: var(--glass-filter);
     }
 
     :global(:root[data-picture]) .search :global(.input-field:is(:hover, :focus-within)) {
-        background-color: color-mix(in srgb, var(--veil) calc(var(--halo) * 100%), var(--helium-elevated-10));
+        background-color: color-mix(in srgb, var(--veil) min(30%, calc(var(--halo) * 40%)), var(--helium-elevated-10));
+    }
+
+    /* custom transparency bar (Settings → Layout and effects); lock.css drives all panels/dialogs */
+    :global(:root[data-custom-glass]) .search :global(.input-field) {
+        background-color: color-mix(in srgb, var(--veil, var(--background)) var(--search-veil-alpha), transparent);
+        backdrop-filter: var(--glass-filter);
+    }
+
+    :global(:root[data-custom-glass]) .search :global(.input-field:is(:hover, :focus-within)) {
+        background-color: color-mix(
+            in srgb,
+            var(--veil, var(--background)) min(100%, calc(var(--search-veil-alpha) + 8%)),
+            transparent
+        );
     }
 
     /* out of flow, so the bar and shortcuts never move; the side follows the column */
@@ -2591,7 +2683,16 @@
 
     :global(:root[data-picture]) .corner :global(button) {
         color: var(--primary);
-        background: color-mix(in srgb, var(--veil) calc(var(--halo) * 100%), var(--helium-elevated-10));
+        background: color-mix(in srgb, var(--veil) min(22%, calc(var(--halo) * 30%)), var(--helium-elevated-7));
+        backdrop-filter: var(--glass-filter);
+        box-shadow:
+            inset 0 0 0 1px var(--helium-elevated-15),
+            inset 0 1px 0 var(--surface-highlight);
+    }
+
+    :global(:root[data-custom-glass]) .corner :global(button) {
+        background: color-mix(in srgb, var(--veil, var(--background)) var(--search-veil-alpha), transparent);
+        backdrop-filter: var(--glass-filter);
     }
 
     .corner:not(.idle):is(:hover, :focus-within, .open) {

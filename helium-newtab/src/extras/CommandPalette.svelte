@@ -68,7 +68,6 @@
             { id: "w:notes", group: t("optional_widgets"), label: t("widget_notes"), hint: extras.widgets.notes.enabled ? "On" : "Off", run: () => toggleWidget("notes") },
             { id: "w:pomodoro", group: t("optional_widgets"), label: t("widget_pomodoro"), hint: extras.widgets.pomodoro.enabled ? "On" : "Off", run: () => toggleWidget("pomodoro") },
             { id: "w:todo", group: t("optional_widgets"), label: t("widget_todo"), hint: extras.widgets.todo.enabled ? "On" : "Off", run: () => toggleWidget("todo") },
-            { id: "w:world", group: t("optional_widgets"), label: t("widget_world_clock"), hint: extras.widgets.worldClock.enabled ? "On" : "Off", run: () => toggleWidget("worldClock") },
             { id: "s:home", group: t("settings"), label: `${t("settings")}: ${t("settings")}`, run: () => onOpenSettings("home") },
             { id: "s:logo", group: t("settings"), label: `${t("settings")}: ${t("logo")}`, run: () => onOpenSettings("logo") },
             { id: "s:search", group: t("settings"), label: `${t("settings")}: ${t("search")}`, run: () => onOpenSettings("search") },
@@ -174,6 +173,8 @@
         <input
             bind:this={inputEl}
             bind:value={query}
+            id="glint-cmd-input"
+            name="command"
             onkeydown={onKey}
             placeholder={t("cmd_placeholder")}
             aria-label={t("cmd_palette")}
@@ -216,8 +217,8 @@
         width: min(520px, calc(100vw - 28px));
         overflow: hidden;
         border-radius: 18px;
-        background: color-mix(in srgb, var(--background) 86%, transparent);
-        backdrop-filter: blur(26px) saturate(1.3);
+        background: var(--surface-dialog-bg);
+        backdrop-filter: var(--glass-filter);
         box-shadow: 0 0 0 1px var(--helium-elevated-15), 0 24px 64px rgb(0 0 0 / 0.45);
         color: var(--primary);
     }

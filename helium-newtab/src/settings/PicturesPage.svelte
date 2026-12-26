@@ -9,6 +9,7 @@
     import Row from "../Row.svelte";
     import Segmented from "../Segmented.svelte";
     import AddPicture from "./AddPicture.svelte";
+    import DimIntensityRow from "../extras/DimIntensityRow.svelte";
     import List from "./List.svelte";
 
     let { settings = $bindable(), emphasize }: { settings: Settings; emphasize: () => void } = $props();
@@ -86,6 +87,8 @@
             <div class="more" transition:grow>
                 <Row name={t("change_picture")}>
                     <Dropdown
+                        id="glint-wallpaper-every"
+                        name="wallpaperEvery"
                         width="136px"
                         aria-label={t("change_picture")}
                         options={everys}
@@ -118,6 +121,7 @@
             />
         </Row>
         <Toggle bind:checked={settings.wallpaperDim} onchange={emphasize} name={t("dim_picture")} />
+        <DimIntensityRow {settings} {emphasize} />
         <Toggle bind:checked={settings.pictureColors} onchange={emphasize} name={t("picture_colors")} />
     </List>
 {/if}

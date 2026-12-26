@@ -42,6 +42,7 @@ docs/reference.md
 docs/reference.md#ai_engines
 docs/reference.md#aiengineid
 docs/reference.md#allowed_vars
+docs/reference.md#ambienteffect
 docs/reference.md#applycachedfavicon
 docs/reference.md#applycachedtheme
 docs/reference.md#applyfavicon
@@ -62,9 +63,11 @@ docs/reference.md#color_svg_aspect
 docs/reference.md#color_svg_strings
 docs/reference.md#configuration-storage-keys-and-scripts
 docs/reference.md#custombang
+docs/reference.md#date_format_presets
 docs/reference.md#defaults
 docs/reference.md#detectbrowserasync
 docs/reference.md#detectbrowsersync
+docs/reference.md#effectintensity
 docs/reference.md#encodesvgdataurl
 docs/reference.md#engineiconkind
 docs/reference.md#engineicons
@@ -72,6 +75,7 @@ docs/reference.md#exportsettings
 docs/reference.md#extras
 docs/reference.md#extrasstate
 docs/reference.md#faviconmode
+docs/reference.md#formatcustomdate
 docs/reference.md#getbrowsermeta
 docs/reference.md#greetingmode
 docs/reference.md#hasorigin

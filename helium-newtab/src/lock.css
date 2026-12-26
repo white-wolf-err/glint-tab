@@ -268,7 +268,8 @@ button,
     --veil: #000;
 }
 
-:root[data-over][data-light] {
+:root[data-over][data-over-light],
+:root[data-over]:not([data-picture])[data-light] {
     --veil: #fff;
 }
 
@@ -280,7 +281,8 @@ button,
     color: var(--primary);
 }
 
-:root[data-over][data-light] :is(.shell, .datetime, .corner) {
+:root[data-over][data-over-light] :is(.shell, .datetime, .corner),
+:root[data-over]:not([data-picture])[data-light] :is(.shell, .datetime, .corner) {
     --primary: #111;
     --secondary: #2a2a2a;
     --tertiary: #333;
@@ -295,12 +297,11 @@ button,
     color: var(--primary);
 }
 
-/* a halo of the veil's color behind text where the veil alone can't hold 4.5:1; --halo is how much */
+/* a soft halo of the veil's color behind text where the veil alone can't hold 4.5:1; kept subtle */
 :root[data-picture] {
-    --halo-ink: color-mix(in srgb, var(--veil) min(100%, var(--halo, 0) * 200%), transparent);
-    /* wide and thin, so it reads as light in the picture and not as an outline of the letters */
-    --halo-soft: color-mix(in srgb, var(--halo-ink) 70%, transparent);
-    --text-halo: 0 0 3px var(--halo-soft), 0 0 6px var(--halo-soft), 0 0 10px var(--halo-soft), 0 0 16px var(--halo-ink), 0 0 24px var(--halo-soft);
+    --halo-ink: color-mix(in srgb, var(--veil) min(42%, var(--halo, 0) * 52%), transparent);
+    --halo-soft: color-mix(in srgb, var(--halo-ink) 50%, transparent);
+    --text-halo: 0 1px 4px var(--halo-ink), 0 0 10px var(--halo-soft);
 }
 
 /* page-wide palette changes (motion.ts morphPage), Prism timing */
@@ -347,6 +348,14 @@ button,
     --glass-filter: blur(22px) saturate(145%);
     --surface-glass-bg: color-mix(in srgb, var(--background) 68%, transparent);
     --surface-dialog-bg: color-mix(in srgb, var(--background) 82%, transparent);
+}
+
+/* Custom Transparency slider applies across all glass panels, popovers, widgets, and dialogs */
+:root:root[data-custom-glass],
+:root:root[data-custom-glass][data-fx="performance"],
+:root:root[data-custom-glass][data-fx="beauty"] {
+    --surface-glass-bg: color-mix(in srgb, var(--background) var(--panel-glass-alpha), transparent);
+    --surface-dialog-bg: color-mix(in srgb, var(--background) var(--dialog-glass-alpha), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

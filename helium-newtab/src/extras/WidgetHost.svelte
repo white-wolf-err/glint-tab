@@ -5,13 +5,11 @@
     import NotesWidget from "./NotesWidget.svelte";
     import PomodoroWidget from "./PomodoroWidget.svelte";
     import TodoWidget from "./TodoWidget.svelte";
-    import WorldClockWidget from "./WorldClockWidget.svelte";
 
     const META: { id: WidgetId; titleKey: string }[] = [
         { id: "notes", titleKey: "widget_notes" },
         { id: "pomodoro", titleKey: "widget_pomodoro" },
         { id: "todo", titleKey: "widget_todo" },
-        { id: "worldClock", titleKey: "widget_world_clock" },
     ];
 
     let dragging = $state<WidgetId | null>(null);
@@ -134,10 +132,8 @@
                             <NotesWidget />
                         {:else if item.id === "pomodoro"}
                             <PomodoroWidget />
-                        {:else if item.id === "todo"}
-                            <TodoWidget />
                         {:else}
-                            <WorldClockWidget />
+                            <TodoWidget />
                         {/if}
                     </div>
                     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -181,8 +177,8 @@
         pointer-events: auto;
         border-radius: 16px;
         color: var(--primary);
-        background: color-mix(in srgb, var(--background) 68%, transparent);
-        backdrop-filter: blur(18px) saturate(1.25);
+        background: var(--surface-glass-bg);
+        backdrop-filter: var(--glass-filter);
         box-shadow: 0 0 0 1px var(--helium-elevated-15), 0 10px 30px rgb(0 0 0 / 0.22);
         transition: opacity calc(0.15s * var(--motion, 1)), scale calc(0.15s * var(--motion, 1));
     }

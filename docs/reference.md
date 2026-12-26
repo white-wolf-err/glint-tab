@@ -399,7 +399,7 @@ Clears the engine icon slot from state, mirror, and IndexedDB. Returns an undo c
 ### WidgetId
 
 ```ts
-export type WidgetId = "notes" | "pomodoro" | "todo" | "worldClock";
+export type WidgetId = "notes" | "pomodoro" | "todo";
 ```
 
 Identifiers for the 4 optional corner widgets. Concept: [Optional widgets, popups, and command palette](learn.md#optional-widgets-popups-and-command-palette).
@@ -469,6 +469,35 @@ export type ClockVariant = "minimal" | "bold" | "mono" | "analog";
 ```
 
 Visual style variant rendered by `ClockFace.svelte`. Concept: [Optional widgets, popups, and command palette](learn.md#optional-widgets-popups-and-command-palette).
+
+### AmbientEffect
+
+```ts
+export type AmbientEffect =
+    | "none"
+    | "aurora"
+    | "snow"
+    | "fog"
+    | "waves"
+    | "prism"
+    | "bokeh"
+    | "dust"
+    | "petals"
+    | "leaves"
+    | "bubbles"
+    | "rain"
+    | "meteor";
+```
+
+Optional ambient overlay rendered by `AmbientEffects.svelte` (`none` by default). Concept: [Internationalization, accessibility, and motion](learn.md#localization-accessibility-and-motion).
+
+### EffectIntensity
+
+```ts
+export type EffectIntensity = "subtle" | "normal" | "rich" | "extra";
+```
+
+Density and opacity multiplier for `extras.ambientEffect`. Concept: [Internationalization, accessibility, and motion](learn.md#localization-accessibility-and-motion).
 
 ### ImageEngineId
 
@@ -565,12 +594,18 @@ export type ExtrasState = {
     greetingMode: GreetingMode;
     customGreeting: string;
     clockVariant: ClockVariant;
+    dateFormat: string;
+    barFontSize: number;
+    ambientEffect: AmbientEffect;
+    effectIntensity: EffectIntensity;
+    glassTransparency: number | null;
     aiEngine: AiEngineId;
     aiCustomEngine: string;
     incognitoEngine: string;
     incognitoCustomEngine: string;
     imageSearchEngine: ImageEngineId;
     searchActions: SearchActionsConfig;
+    wallpaperDimIntensity: number | null;
 };
 ```
 
@@ -599,6 +634,22 @@ export function replaceExtras(raw: unknown): void;
 ```
 
 Validates `raw` through `normalizeExtras()` (dropping unsafe bang URLs, clamping widget sizes, defaulting invalid enums), replaces reactive [`extras`](reference.md#extras), and persists to `localStorage["shimmer-extras-v1"]`. No-ops on non-object inputs. Concept: [Storage and frame-0 mirrors](learn.md#storage-and-frame-0-mirrors).
+
+### formatCustomDate
+
+```ts
+export function formatCustomDate(date: Date, pattern: string): string;
+```
+
+Formats the top-bar date with `YYYY`, `YY`, `MMMM`, `MMM`, `MM`, `M`, `DDDD`, `DDD`, `DD`, and `D` tokens (empty pattern uses the locale default). Concept: [Storage and frame-0 mirrors](learn.md#storage-and-frame-0-mirrors).
+
+### DATE_FORMAT_PRESETS
+
+```ts
+export const DATE_FORMAT_PRESETS: readonly { value: string; label: string }[];
+```
+
+Built-in presets shown in **Settings → Date and time** alongside the custom pattern input. Concept: [Storage and frame-0 mirrors](learn.md#storage-and-frame-0-mirrors).
 
 ### resolveLogoTint
 

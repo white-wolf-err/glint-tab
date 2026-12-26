@@ -18,6 +18,8 @@
 <div class="notes-body">
     <textarea
         bind:value={extras.notesText}
+        id="glint-notes"
+        name="notes"
         oninput={saveExtras}
         placeholder={t("notes_placeholder")}
         aria-label={t("widget_notes")}

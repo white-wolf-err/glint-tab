@@ -22,7 +22,12 @@
   - One-shot non-persistent **Incognito search** + dedicated incognito engine and **custom search engine icon uploads** (`CustomEngineIconControl.svelte`, `engineIcons.svelte.ts`).
   - **Voice search** (prefers on-device `SpeechRecognition` with `processLocally: true` when installed, e.g., Brave, and falls back gracefully).
   - **Reverse image search** popup (`Lens`, `Bing`, `Yandex`, `TinEye`).
-- **Optional widgets & UI extras:** `Notes`, `Pomodoro`, `Todo`, `World clock` (new `widgets` Settings page), `MiniCalendar` on date click, `Ctrl+K` `CommandPalette`, analog/bold/mono `ClockFace` styles, and `PolishControls` (logo size, tint, greeting style).
+- **Optional widgets & popovers:** `Notes`, `Pomodoro`, `Todo` (new `widgets` Settings page), `MiniCalendar` on date click, `WorldClockPopover` on clock click, click-only mutually exclusive top-bar popovers (`Clock`, `Calendar`, `Weather`), `Ctrl+K` `CommandPalette`, analog/bold/mono `ClockFace` styles, custom date format tokens, clock & date font size slider (`11–28px`), and `PolishControls` (logo size, tint, greeting style).
+- **Visual polish & ambient effects:**
+  - **Wallpaper dim intensity** slider (`0–100%` + `Auto`, synced in `public/boot.js` for frame 0).
+  - **Global transparency** slider (`0–100%` + `Auto`) across search bar, corner buttons, shortcut/folder plates, Settings, popovers, widgets, Command Palette, and dialogs.
+  - **12 lazy-loaded ambient effects** (`Aurora`, `Snow`, `Mist drift`, `Silk waves`, `Prism rays`, `Bokeh orbs`, `Floating dust`, `Sakura petals`, `Autumn leaves`, `Glass bubbles`, `Rain`, `Shooting stars`) with 4 intensity tiers (`Subtle`, `Medium`, `Rich`, `Extra`), pausing when hidden and honoring `Speed` mode and `prefers-reduced-motion`.
+  - Decoupled explicit theme scheme (`data-dark`/`data-light`) from bare-wallpaper contrast (`data-over-light`), softened `--text-halo`, deferred `ResizeObserver` measurements (`Settings`, `SnowCap`), and added `id`/`name` attributes across form controls.
 - **Backup compatibility:** `backup.svelte.ts` keeps upstream `format: "shimmer-tab", version: 2` (`settings`, `icons`, `brand`) and appends top-level `extras`, `theme`, and `engineIcons` (while still importing legacy `glint-tab` backups and migrating legacy `extras.customBangs` into `settings.customBangs` once on load).
 - **Documentation & verification:** `AGENTS.md`, `GLOSSARY.md`, `docs/`, `scripts/check-docs.mjs`.
 

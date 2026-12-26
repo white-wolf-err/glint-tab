@@ -105,6 +105,22 @@
     // comes in from the side it lies on
     let contentH = $state(0);
     let morph = $state(false);
+    function watchHeight(node: HTMLElement) {
+        let raf = 0;
+        const measure = () => {
+            raf = 0;
+            contentH = node.clientHeight;
+        };
+        const ro = new ResizeObserver(() => {
+            if (!raf) raf = requestAnimationFrame(measure);
+        });
+        ro.observe(node);
+        measure();
+        return () => {
+            if (raf) cancelAnimationFrame(raf);
+            ro.disconnect();
+        };
+    }
     $effect(() => {
         // only animate after the first layout, not on open
         if (contentH && !untrack(() => morph)) {
@@ -203,7 +219,7 @@
     </header>
 
     <div bind:this={body} {@attach scrollFade} class="body" style:height={contentH ? `${contentH}px` : undefined} class:morph>
-        <div class="content" bind:clientHeight={contentH}>
+        <div class="content" {@attach watchHeight}>
         {#key page}
         <div class="pane" in:swapIn={page} out:swapOut={page}>
         {#if page === "home"}

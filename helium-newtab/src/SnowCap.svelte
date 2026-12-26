@@ -326,11 +326,14 @@
             }
         };
         const shell = canvas.closest(".shell");
-        const watch = new ResizeObserver(resize);
+        let resizeRaf = 0;
+        const watch = new ResizeObserver(() => {
+            if (!resizeRaf) resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resize(); });
+        });
         watch.observe(bar);
         if (shell) shell.addEventListener("transitionend", refreshRect);
         const themeWatch = new MutationObserver(readColors);
-        themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-dark", "data-light", "data-picture", "data-black"] });
+        themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-dark", "data-light", "data-over-light", "data-picture", "data-black"] });
         const paleWatch = new MutationObserver(readColors);
         paleWatch.observe(canvas, { attributes: true, attributeFilter: ["class"] });
         resize();
@@ -342,6 +345,7 @@
         return () => {
             save();
             cancelAnimationFrame(frame);
+            cancelAnimationFrame(resizeRaf);
             watch.disconnect();
             themeWatch.disconnect();
             paleWatch.disconnect();
