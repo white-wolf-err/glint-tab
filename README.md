@@ -81,8 +81,9 @@ Then follow steps 2–4 above and select `helium-newtab/dist`.
 | **Toggle & reorder search bar buttons** | Open **Settings → Search → Search bar buttons**. All 4 (**Image search**, **Voice search**, **AI Mode**, **Incognito**) start hidden; drag or use the arrows to reorder. |
 | **AI Mode & Incognito (one-shot)** | Click once for the next search only — resets automatically on submit or new tab. Pick your **AI provider** (Google AI Mode, Perplexity, ChatGPT Search, Duck.ai, Claude, or Custom) in **Settings → Search**. |
 | **Open command palette** | Press **`Ctrl+K`** / **`Cmd+K`** to jump to shortcuts, custom bangs, themes, logos, widgets, actions, and Settings pages. |
-| **Open mini calendar / weather forecast** | Click the date or temperature in the top bar. |
-| **Enable optional widgets** | Open **Settings → Optional widgets** to toggle **Notes**, **Pomodoro**, **Todo**, or **World clock** (drag headers to move, drag corners to resize). |
+| **Open clock, calendar, or weather** | Click the time (**World clock**), date (**Calendar**), or temperature (**Weather**) in the top bar (only one opens at a time). |
+| **Enable optional widgets** | Open **Settings → Optional widgets** to toggle **Notes**, **Pomodoro**, or **Todo** (drag headers to move, drag corners to resize). |
+| **Tune dim, glass & ambient effects** | Adjust **Dim intensity** in **Settings → Pictures**, and **Transparency** + **12 ambient effects** (4 intensity tiers) in **Settings → Layout and effects**. |
 | **Hot-reload a custom theme** | Open **Settings → Theme → Custom theme file** and click **Watch file…** (or edit `themes/*.json` during `pnpm dev`). |
 | **Backup & restore** | Open **Settings → Backup and about** — exports `format: "shimmer-tab", version: 2` (compatible with upstream Shimmer Tab) plus Glint Tab's `extras`, `theme`, and `engineIcons`. |
 
@@ -93,7 +94,8 @@ Then follow steps 2–4 above and select `helium-newtab/dist`.
 - **Extra browser & OS logos:** Adds **Vivaldi**, **Opera**, **Opera GX**, **Arc**, and **9 OS marks** (Linux, FreeBSD, Windows, macOS, Android, Arch, Debian, Ubuntu, CachyOS) on top of upstream's base 6 Chromium logos (`#17`).
 - **Search bar action buttons (hidden by default):** Uniform, reorderable icon buttons for **Image search** (`Lens`, `Bing`, `Yandex`, `TinEye`), **Voice search** (on-device `processLocally` first), one-shot **AI Mode** with provider picker (**Google AI Mode**, **Perplexity**, **ChatGPT Search**, **Duck.ai**, **Claude**, **Custom**), and one-shot **Incognito search** with its own engine & custom engine icon upload.
 - **Custom theme hot reload:** Keep `themes/*.json` synced live via Vite HMR (`glint:themes-updated`), **Watch file…** (`showOpenFilePicker`), or auto-reload polling — alongside all 14 built-in upstream themes (including OLED **Black** and **White**).
-- **Optional widgets & UI polish:** **Notes**, **Pomodoro**, **Todo**, **World clock**, **MiniCalendar**, **`Ctrl+K` command palette**, **Minimal / Bold / Mono / Analog** clock styles, logo size/tint, and greeting modes.
+- **Visual controls & 12 ambient effects:** **Wallpaper dim intensity** (`0–100%` + `Auto`, synced in `boot.js`), **global transparency** slider across the search bar, corner buttons, shortcut/folder plates, Settings, popovers, widgets, Command Palette, and dialogs, plus 12 lazy-loaded ambient effects (**Aurora**, **Snow**, **Mist drift**, **Silk waves**, **Prism rays**, **Bokeh orbs**, **Floating dust**, **Sakura petals**, **Autumn leaves**, **Glass bubbles**, **Rain**, **Shooting stars**) with **Subtle / Medium / Rich / Extra** intensity tiers.
+- **Optional widgets, popovers & UI polish:** **Notes**, **Pomodoro**, **Todo**, **MiniCalendar** (date click), **World clock popover** (clock click), click-only mutually exclusive top-bar popovers, **`Ctrl+K` command palette**, **Minimal / Bold / Mono / Analog** clock styles, **custom date formats**, **clock & date font size** (`11–28px`), logo size/tint, greeting modes, and bright-wallpaper dark/light theme decoupling.
 
 Everything from **Shimmer Tab 2.0** is preserved: video wallpapers (up to 100 MB), picture pan/zoom framing, folder tabs, custom shortcut icons & 2-line names, local tab/bookmark/history search, `Ctrl+Enter` `www. .com`, focus-in-search, New Year snow, redesigned 9-page Settings, and the updated Prism performance patches.
 
