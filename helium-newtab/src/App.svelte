@@ -208,6 +208,7 @@
     let weatherBgView: Promise<typeof import("./WeatherBg.svelte")> | undefined;
     let snowView: Promise<typeof import("./Snow.svelte")> | undefined;
     let snowCapView: Promise<typeof import("./SnowCap.svelte")> | undefined;
+    let ambientEffectsView: Promise<typeof import("./extras/AmbientEffects.svelte")> | undefined;
     let weatherPopoverView: Promise<typeof import("./WeatherPopover.svelte")> | undefined;
     let engineMenuView: Promise<typeof import("./EngineMenu.svelte")> | undefined;
     let noticeView: Promise<typeof import("./UpdateNotice.svelte")> | undefined;
@@ -220,7 +221,7 @@
     const loadWeatherBg = () => (weatherBgView ??= import("./WeatherBg.svelte"));
     const loadSnow = () => (snowView ??= import("./Snow.svelte"));
     const loadSnowCap = () => (snowCapView ??= import("./SnowCap.svelte"));
-    const loadAmbientEffects = () => import("./extras/AmbientEffects.svelte");
+    const loadAmbientEffects = () => (ambientEffectsView ??= import("./extras/AmbientEffects.svelte"));
     const loadWeatherPopover = () => (weatherPopoverView ??= import("./WeatherPopover.svelte"));
     const loadEngineMenu = () => (engineMenuView ??= import("./EngineMenu.svelte"));
     const loadNotice = () => (noticeView ??= import("./UpdateNotice.svelte"));

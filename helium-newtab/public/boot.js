@@ -5,9 +5,25 @@
 (() => {
     try {
         const raw = localStorage.getItem("settings-mirror");
-        if (!raw || !raw.includes('"image"')) return;
-        const settings = JSON.parse(raw);
-        if (settings.background !== "image") return;
+        const settings = raw ? JSON.parse(raw) : null;
+        if (!settings || settings.background !== "image") {
+            let color = "";
+            try {
+                const th = JSON.parse(localStorage.getItem("shimmer-theme-active-v1") || "null");
+                const bg = th?.activeId && th.activeId !== "default" ? th?.activeData?.colors?.["--background"] : "";
+                if (typeof bg === "string" && /^#[0-9a-f]{3,8}$/i.test(bg.trim())) color = bg.trim();
+            } catch {}
+            if (!color && (settings?.background === "stars" || settings?.background === "weather" || window.matchMedia?.("(prefers-color-scheme: dark)").matches)) {
+                color = "#0e1123";
+            }
+            if (color) {
+                const base = document.createElement("style");
+                base.id = "boot-bg";
+                base.textContent = `html { background: ${color}; }`;
+                document.head.append(base);
+            }
+            return;
+        }
         const { cur, next, due, thumbs, looks, frames } = JSON.parse(localStorage.getItem("wallpaper-set"));
         const id = next && Date.now() >= due ? next : cur;
         if (!/^data:image\/[a-z]+;base64,[\w+/=]+$/.test(thumbs[id])) return;

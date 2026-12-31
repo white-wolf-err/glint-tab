@@ -157,23 +157,53 @@ export function applyImportedThemePrefs(raw: unknown) {
     syncPoll();
 }
 
-function clearCssVars() {
-    const style = document.documentElement.style;
-    for (const prop of ALLOWED_VARS) style.removeProperty(prop);
-    document.documentElement.removeAttribute("data-theme");
+function sameThemeData(a: ThemeData | null, b: ThemeData | null): boolean {
+    if (a === b) return true;
+    if (!a || !b) return false;
+    if (a.id !== b.id || a.name !== b.name || a.author !== b.author || a.scheme !== b.scheme) return false;
+    const ak = Object.keys(a.colors);
+    const bk = Object.keys(b.colors);
+    if (ak.length !== bk.length) return false;
+    for (const k of ak) {
+        if (a.colors[k] !== b.colors[k]) return false;
+    }
+    return true;
 }
 
-function applyThemeDom(data: ThemeData | null) {
-    if (typeof document === "undefined") return;
+/** Updates only changed theme vars/attributes in-place so reapplying never causes DOM churn. */
+function applyThemeDom(data: ThemeData | null): boolean {
+    if (typeof document === "undefined") return false;
     const root = document.documentElement;
-    clearCssVars();
-    if (!data) return;
-    root.setAttribute("data-theme", data.id);
-    root.toggleAttribute("data-dark", data.scheme === "dark");
-    root.toggleAttribute("data-light", data.scheme === "light");
-    for (const [prop, color] of Object.entries(data.colors)) {
-        root.style.setProperty(prop, color);
+    const style = root.style;
+    let changed = false;
+    const nextId = data ? data.id : null;
+    if (root.getAttribute("data-theme") !== nextId) {
+        if (nextId !== null) root.setAttribute("data-theme", nextId);
+        else root.removeAttribute("data-theme");
+        changed = true;
     }
+    if (data) {
+        const wantDark = data.scheme === "dark";
+        const wantLight = data.scheme === "light";
+        if (root.hasAttribute("data-dark") !== wantDark) {
+            root.toggleAttribute("data-dark", wantDark);
+            changed = true;
+        }
+        if (root.hasAttribute("data-light") !== wantLight) {
+            root.toggleAttribute("data-light", wantLight);
+            changed = true;
+        }
+    }
+    for (const prop of ALLOWED_VARS) {
+        const want = data?.colors[prop] ?? "";
+        const cur = style.getPropertyValue(prop).trim();
+        if (cur !== want) {
+            if (want) style.setProperty(prop, want);
+            else style.removeProperty(prop);
+            changed = true;
+        }
+    }
+    return changed;
 }
 
 /** Synchronous first-paint restore so tabs never flash default colors. */
@@ -258,9 +288,9 @@ export async function reloadThemes() {
             const parsed = parseTheme(JSON.parse(text), meta.id);
             if (!parsed) return;
             lastJson = text;
+            if (sameThemeData(themeState.activeData, parsed)) return;
             themeState.activeData = parsed;
-            applyThemeDom(parsed);
-            themeState.version++;
+            if (applyThemeDom(parsed)) themeState.version++;
             persist();
         } catch (e) {
             themeState.error = e instanceof Error ? e.message : "Failed to reload theme";
@@ -341,11 +371,17 @@ async function readWatchedFile(force = false) {
         lastMtime = file.lastModified;
         lastJson = text;
         themeState.error = "";
+        if (!force && themeState.activeId === "local" && sameThemeData(themeState.activeData, parsed)) {
+            if (themeState.watchingName !== file.name) {
+                themeState.watchingName = file.name;
+                persist();
+            }
+            return;
+        }
         themeState.activeId = "local";
         themeState.activeData = parsed;
         themeState.watchingName = file.name;
-        applyThemeDom(parsed);
-        themeState.version++;
+        if (applyThemeDom(parsed)) themeState.version++;
         persist();
     } catch (e) {
         themeState.error = e instanceof Error ? e.message : "Failed to read theme file";
