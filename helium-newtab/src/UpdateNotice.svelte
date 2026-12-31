@@ -28,6 +28,11 @@
                 {notice.kind === "updated" ? t("updated_to", { version: notice.version }) : t("update_out", { version: notice.version })}
             </span>
         {/if}
+        {#if notice.kind === "available" && notice.zipUrl}
+            <a class="link" href={notice.zipUrl} target="_blank" rel="noopener" onclick={ondismiss}>
+                {t("update_download_zip")}
+            </a>
+        {/if}
         <a class="link" href={notice.url} target="_blank" rel="noopener" onclick={ondismiss}>
             {notice.kind === "updated" ? t("whats_new") : t("view_release")}
         </a>
