@@ -445,25 +445,23 @@
         filter: drop-shadow(0 0 9px var(--halo-soft));
     }
 
-    /* translucent frosted glass matching the search bar & corner buttons */
+    /* translucent frosted glass matching Settings, Calendar, search bar, and corner buttons */
     :global(:root[data-picture]) .add-icon,
-    :global(:root[data-picture]) .folder-icon {
-        background: color-mix(in srgb, var(--veil) min(22%, calc(var(--halo) * 30%)), var(--helium-elevated-7));
+    :global(:root[data-picture]) .folder-icon,
+    :global(:root[data-custom-glass]) .add-icon,
+    :global(:root[data-custom-glass]) .folder-icon {
+        background: var(--glass-plate-bg);
         backdrop-filter: var(--glass-filter);
         box-shadow:
-            inset 0 0 0 1px var(--helium-elevated-15),
+            inset 0 0 0 1px var(--surface-edge),
             inset 0 1px 0 var(--surface-highlight);
     }
 
     :global(:root[data-picture]) .add:hover .add-icon,
-    :global(:root[data-picture]) .tile:hover .folder-icon {
-        background: color-mix(in srgb, var(--veil) min(30%, calc(var(--halo) * 40%)), var(--helium-elevated-10));
-    }
-
-    :global(:root[data-custom-glass]) .add-icon,
-    :global(:root[data-custom-glass]) .folder-icon {
-        background: color-mix(in srgb, var(--veil, var(--background)) var(--search-veil-alpha), transparent);
-        backdrop-filter: var(--glass-filter);
+    :global(:root[data-picture]) .tile:hover .folder-icon,
+    :global(:root[data-custom-glass]) .add:hover .add-icon,
+    :global(:root[data-custom-glass]) .tile:hover .folder-icon {
+        background: color-mix(in srgb, var(--primary) 6%, var(--glass-plate-bg));
     }
 
     .add-icon {

@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Dropdown, Input, Toggle } from "@imput/helium-prism";
+    import { Input, Toggle } from "@imput/helium-prism";
+    import Select from "../extras/Select.svelte";
     import { t } from "../i18n";
     import { grow } from "../motion";
     import type { Settings } from "../storage.svelte";
@@ -95,7 +96,7 @@
             />
         </Row>
         <Row name={t("date_format")} desc={previewDate}>
-            <Dropdown
+            <Select
                 id="glint-date-format-preset"
                 name="dateFormatPreset"
                 width="166px"

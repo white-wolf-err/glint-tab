@@ -84,6 +84,7 @@ svg {
     --surface-highlight: rgb(255 255 255 / 0.08);
     --surface-glass-bg: color-mix(in srgb, var(--background) 82%, transparent);
     --surface-dialog-bg: color-mix(in srgb, var(--background) 90%, transparent);
+    --glass-plate-bg: var(--surface-glass-bg);
     --surface-scrim: rgb(0 0 0 / 0.28);
 
     --toggle-thumb-off: var(--primary);
@@ -265,6 +266,8 @@ button,
     --theme-secondary: var(--secondary);
     --theme-tertiary: var(--tertiary);
     --theme-background: var(--background);
+    --theme-surface-edge: var(--surface-edge);
+    --theme-surface-highlight: var(--surface-highlight);
     --veil: #000;
 }
 
@@ -278,6 +281,8 @@ button,
     --secondary: #d6d6d6;
     --tertiary: #c4c4c4;
     --background: #1c1c1c;
+    --surface-edge: rgb(255 255 255 / 0.14);
+    --surface-highlight: rgb(255 255 255 / 0.08);
     color: var(--primary);
 }
 
@@ -287,6 +292,8 @@ button,
     --secondary: #2a2a2a;
     --tertiary: #333;
     --background: #fff;
+    --surface-edge: rgb(0 0 0 / 0.1);
+    --surface-highlight: rgb(255 255 255 / 0.55);
 }
 
 :root[data-over] :is(.shell, .datetime) :is(.bang-list, .engines, .dialog, [role="dialog"], .tooltip-container, .weather-popover) {
@@ -294,6 +301,8 @@ button,
     --secondary: var(--theme-secondary);
     --tertiary: var(--theme-tertiary);
     --background: var(--theme-background);
+    --surface-edge: var(--theme-surface-edge);
+    --surface-highlight: var(--theme-surface-highlight);
     color: var(--primary);
 }
 
@@ -356,6 +365,22 @@ button,
 :root:root[data-custom-glass][data-fx="beauty"] {
     --surface-glass-bg: color-mix(in srgb, var(--background) var(--panel-glass-alpha), transparent);
     --surface-dialog-bg: color-mix(in srgb, var(--background) var(--dialog-glass-alpha), transparent);
+    --glass-plate-bg: var(--surface-glass-bg);
+}
+
+/* Keep panels/dialogs readable and foreground plates legible when theme polarity clashes with picture polarity */
+:root:root[data-picture][data-light]:not([data-over-light]),
+:root:root[data-picture][data-dark][data-over-light] {
+    --surface-glass-bg: color-mix(in srgb, var(--background) 84%, transparent);
+    --surface-dialog-bg: color-mix(in srgb, var(--background) 90%, transparent);
+    --glass-plate-bg: color-mix(in srgb, var(--veil) 38%, transparent);
+}
+
+:root:root[data-custom-glass][data-picture][data-light]:not([data-over-light]),
+:root:root[data-custom-glass][data-picture][data-dark][data-over-light] {
+    --surface-glass-bg: color-mix(in srgb, var(--background) max(84%, var(--panel-glass-alpha)), transparent);
+    --surface-dialog-bg: color-mix(in srgb, var(--background) max(90%, var(--dialog-glass-alpha)), transparent);
+    --glass-plate-bg: color-mix(in srgb, var(--veil) var(--panel-glass-alpha), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

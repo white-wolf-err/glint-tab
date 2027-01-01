@@ -62,7 +62,125 @@
         let nextMeteor = rand(0.25, 0.85);
 
         const LEAF_HUES = [18, 28, 38, 8, 44]; // crimson, burnt orange, amber, maple red, gold
-        const BOKEH_HUES = [195, 222, 265, 330, 38]; // cool cyan, indigo, violet, rose, warm gold
+        const PETAL_HUES = [332, 340, 346, 352];
+        const BUBBLE_HUES = [180, 196, 212, 228, 244, 260, 276, 292];
+
+        // Pre-rendered offscreen sprite cache eliminates hundreds of per-frame
+        // createRadialGradient()/path allocations that crash Skia on Intel Iris Xe.
+        const spriteCache = new Map<string, HTMLCanvasElement>();
+        function makeSprite(key: string, size: number, paint: (sctx: CanvasRenderingContext2D, r: number) => void): HTMLCanvasElement {
+            const cached = spriteCache.get(key);
+            if (cached) return cached;
+            const sc = document.createElement("canvas");
+            sc.width = sc.height = size;
+            const sctx = sc.getContext("2d");
+            if (sctx) paint(sctx, size / 2);
+            spriteCache.set(key, sc);
+            return sc;
+        }
+        const getSnowSprite = (light: boolean) =>
+            makeSprite(`snow:${light}`, 24, (sctx, r) => {
+                const rgb = light ? "148, 163, 184" : "255, 255, 255";
+                const g = sctx.createRadialGradient(r, r, 0, r, r, r);
+                g.addColorStop(0, `rgba(${rgb}, 1)`);
+                g.addColorStop(0.42, `rgba(${rgb}, 0.65)`);
+                g.addColorStop(1, `rgba(${rgb}, 0)`);
+                sctx.fillStyle = g;
+                sctx.fillRect(0, 0, r * 2, r * 2);
+            });
+        const getCrystalSprite = (light: boolean) =>
+            makeSprite(`crystal:${light}`, 48, (sctx, r) => {
+                const rgb = light ? "148, 163, 184" : "255, 255, 255";
+                sctx.translate(r, r);
+                sctx.strokeStyle = `rgba(${rgb}, 1)`;
+                sctx.lineWidth = 2.4;
+                sctx.lineCap = "round";
+                const arm = r * 0.86;
+                for (let a = 0; a < 6; a++) {
+                    sctx.rotate(Math.PI / 3);
+                    sctx.beginPath();
+                    sctx.moveTo(0, 0);
+                    sctx.lineTo(0, -arm);
+                    sctx.moveTo(0, -arm * 0.58);
+                    sctx.lineTo(-arm * 0.28, -arm * 0.8);
+                    sctx.moveTo(0, -arm * 0.58);
+                    sctx.lineTo(arm * 0.28, -arm * 0.8);
+                    sctx.stroke();
+                }
+            });
+        const getDustSprite = (light: boolean) =>
+            makeSprite(`dust:${light}`, 24, (sctx, r) => {
+                const rgb = light ? "71, 85, 105" : "226, 232, 240";
+                const g = sctx.createRadialGradient(r, r, 0, r, r, r);
+                g.addColorStop(0, `rgba(${rgb}, 1)`);
+                g.addColorStop(0.55, `rgba(${rgb}, 0.35)`);
+                g.addColorStop(1, `rgba(${rgb}, 0)`);
+                sctx.fillStyle = g;
+                sctx.fillRect(0, 0, r * 2, r * 2);
+            });
+        const getBubbleSprite = (hue: number) =>
+            makeSprite(`bubble:${hue}`, 96, (sctx, r) => {
+                const rad = r * 0.9;
+                const g = sctx.createRadialGradient(r - rad * 0.3, r - rad * 0.3, rad * 0.08, r, r, rad);
+                g.addColorStop(0, `hsla(${hue}, 80%, 92%, 0.45)`);
+                g.addColorStop(0.72, `hsla(${hue}, 75%, 78%, 0.14)`);
+                g.addColorStop(1, `hsla(${hue}, 88%, 85%, 0.72)`);
+                sctx.fillStyle = g;
+                sctx.beginPath();
+                sctx.arc(r, r, rad, 0, Math.PI * 2);
+                sctx.fill();
+                sctx.strokeStyle = `hsla(${hue}, 85%, 92%, 0.55)`;
+                sctx.lineWidth = 2;
+                sctx.stroke();
+                sctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+                sctx.lineWidth = Math.max(2, rad * 0.09);
+                sctx.lineCap = "round";
+                sctx.beginPath();
+                sctx.arc(r, r, rad * 0.68, Math.PI * 1.12, Math.PI * 1.52);
+                sctx.stroke();
+            });
+        const getPetalSprite = (hue: number) =>
+            makeSprite(`petal:${hue}`, 48, (sctx, r) => {
+                const s = r * 0.85;
+                sctx.translate(r, r);
+                const g = sctx.createRadialGradient(-s * 0.2, -s * 0.2, 0, 0, 0, s);
+                g.addColorStop(0, `hsla(${hue}, 100%, 96%, 1)`);
+                g.addColorStop(1, `hsla(${hue}, 78%, 76%, 0.82)`);
+                sctx.fillStyle = g;
+                sctx.beginPath();
+                sctx.moveTo(0, -s);
+                sctx.bezierCurveTo(s * 0.95, -s * 0.45, s * 0.8, s * 0.85, 0, s);
+                sctx.bezierCurveTo(-s * 0.8, s * 0.85, -s * 0.95, -s * 0.45, 0, -s);
+                sctx.fill();
+            });
+        const getLeafSprite = (hue: number) =>
+            makeSprite(`leaf:${hue}`, 48, (sctx, r) => {
+                const s = r * 0.82;
+                sctx.translate(r, r);
+                const g = sctx.createLinearGradient(0, -s, 0, s);
+                g.addColorStop(0, `hsla(${hue + 10}, 92%, 62%, 1)`);
+                g.addColorStop(1, `hsla(${hue - 6}, 82%, 40%, 0.9)`);
+                sctx.fillStyle = g;
+                sctx.beginPath();
+                sctx.moveTo(0, -s);
+                sctx.quadraticCurveTo(s * 0.85, -s * 0.2, 0, s);
+                sctx.quadraticCurveTo(-s * 0.85, -s * 0.2, 0, -s);
+                sctx.fill();
+                sctx.strokeStyle = `hsla(${hue - 10}, 70%, 28%, 0.45)`;
+                sctx.lineWidth = 1.6;
+                sctx.beginPath();
+                sctx.moveTo(0, -s * 0.72);
+                sctx.lineTo(0, s * 0.95);
+                sctx.stroke();
+            });
+        const getStarSprite = (light: boolean) =>
+            makeSprite(`star:${light}`, 16, (sctx, r) => {
+                const rgb = light ? "71, 85, 105" : "241, 245, 249";
+                sctx.fillStyle = `rgba(${rgb}, 1)`;
+                sctx.beginPath();
+                sctx.arc(r, r, r * 0.75, 0, Math.PI * 2);
+                sctx.fill();
+            });
 
         function seed() {
             particles = [];
@@ -93,45 +211,6 @@
                         len: crystal,
                         depth,
                         hue: 0,
-                    });
-                }
-            } else if (effect === "fog") {
-                const count = Math.round(Math.min(26, 7 * k));
-                for (let i = 0; i < count; i++) {
-                    particles.push({
-                        x: rand(-w * 0.3, w * 1.2),
-                        y: rand(h * 0.42, h * 0.96),
-                        vx: rand(6, 18) * (Math.random() < 0.35 ? -1 : 1),
-                        vy: rand(-2, 2),
-                        r: rand(220, 460),
-                        phase: rand(0, Math.PI * 2),
-                        freq: rand(0.15, 0.35),
-                        alpha: rand(0.06, 0.14) * Math.min(1.6, 0.65 + k * 0.25),
-                        tilt: rand(0.26, 0.46), // vertical squash
-                        spin: 0,
-                        len: 0,
-                        depth: rand(0.5, 1.1),
-                        hue: 0,
-                    });
-                }
-            } else if (effect === "bokeh") {
-                const count = Math.round(Math.min(48, 12 * area * k));
-                for (let i = 0; i < count; i++) {
-                    const depth = rand(0.4, 1.15);
-                    particles.push({
-                        x: rand(-40, w + 40),
-                        y: rand(-40, h + 40),
-                        vx: rand(-10, 12) * depth,
-                        vy: rand(-12, -3) * depth,
-                        r: rand(22, 68) * depth,
-                        phase: rand(0, Math.PI * 2),
-                        freq: rand(0.25, 0.65),
-                        alpha: rand(0.06, 0.16) * Math.min(1.5, 0.7 + k * 0.22),
-                        tilt: 0,
-                        spin: 0,
-                        len: 0,
-                        depth,
-                        hue: BOKEH_HUES[i % BOKEH_HUES.length],
                     });
                 }
             } else if (effect === "dust") {
@@ -171,7 +250,7 @@
                         spin: rand(0.75, 2.1) * (Math.random() < 0.5 ? -1 : 1),
                         len: 0,
                         depth,
-                        hue: 340 + rand(-10, 12),
+                        hue: PETAL_HUES[i % PETAL_HUES.length],
                     });
                 }
             } else if (effect === "leaves") {
@@ -211,7 +290,7 @@
                         spin: 0,
                         len: 0,
                         depth,
-                        hue: rand(175, 295),
+                        hue: BUBBLE_HUES[i % BUBBLE_HUES.length],
                     });
                 }
             } else if (effect === "rain") {
@@ -259,178 +338,13 @@
 
         function resize() {
             if (!canvas || disposed) return;
-            const dpr = Math.min(2, window.devicePixelRatio || 1);
-            w = window.innerWidth;
-            h = window.innerHeight;
-            canvas.width = Math.round(w * dpr);
-            canvas.height = Math.round(h * dpr);
-            ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+            // Soft ambient particles need only 1× CSS resolution (4× fewer pixels on 2× HiDPI).
+            w = Math.max(1, window.innerWidth);
+            h = Math.max(1, window.innerHeight);
+            canvas.width = w;
+            canvas.height = h;
+            ctx!.setTransform(1, 0, 0, 1, 0, 0);
             seed();
-        }
-
-        function drawAurora(dt: number) {
-            t += dt * 0.28;
-            const boost = Math.min(2.0, 0.72 + factor() * 0.38);
-            const ribbons = [
-                { yBase: 0.14, amp: 52, freq: 0.0022, speed: 1.0, h: 205, c1: isLight ? "rgba(56,189,248," : "rgba(45,212,191,", c2: isLight ? "rgba(99,102,241," : "rgba(56,189,248,", a: (isLight ? 0.16 : 0.24) * boost },
-                { yBase: 0.24, amp: 64, freq: 0.0018, speed: -0.78, h: 245, c1: isLight ? "rgba(129,140,248," : "rgba(99,102,241,", c2: isLight ? "rgba(192,132,252," : "rgba(168,85,247,", a: (isLight ? 0.12 : 0.2) * boost },
-                { yBase: 0.1, amp: 38, freq: 0.0031, speed: 1.28, h: 160, c1: isLight ? "rgba(45,212,191," : "rgba(52,211,153,", c2: isLight ? "rgba(56,189,248," : "rgba(14,165,233,", a: (isLight ? 0.11 : 0.17) * boost },
-            ];
-            ctx!.save();
-            ctx!.globalCompositeOperation = isLight ? "source-over" : "screen";
-            for (const rb of ribbons) {
-                const steps = 20;
-                ctx!.beginPath();
-                ctx!.moveTo(-20, h * rb.yBase);
-                for (let i = 0; i <= steps; i++) {
-                    const x = (w + 40) * (i / steps) - 20;
-                    const wave =
-                        Math.sin(x * rb.freq + t * rb.speed) * rb.amp +
-                        Math.sin(x * rb.freq * 2.1 - t * rb.speed * 0.65) * (rb.amp * 0.42);
-                    ctx!.lineTo(x, h * rb.yBase + wave);
-                }
-                for (let i = steps; i >= 0; i--) {
-                    const x = (w + 40) * (i / steps) - 20;
-                    const wave =
-                        Math.sin(x * rb.freq + t * rb.speed) * rb.amp +
-                        Math.sin(x * rb.freq * 2.1 - t * rb.speed * 0.65) * (rb.amp * 0.42);
-                    const drift = Math.sin(x * 0.003 + t * 0.8) * 28;
-                    ctx!.lineTo(x, h * rb.yBase + wave + rb.h + drift);
-                }
-                ctx!.closePath();
-                const grad = ctx!.createLinearGradient(0, h * rb.yBase - rb.amp, 0, h * rb.yBase + rb.h + rb.amp);
-                grad.addColorStop(0, `${rb.c1}0)`);
-                grad.addColorStop(0.32, `${rb.c1}${rb.a.toFixed(3)})`);
-                grad.addColorStop(0.68, `${rb.c2}${(rb.a * 0.65).toFixed(3)})`);
-                grad.addColorStop(1, `${rb.c2}0)`);
-                ctx!.fillStyle = grad;
-                ctx!.fill();
-            }
-            ctx!.restore();
-        }
-
-        function drawWaves(dt: number) {
-            t += dt * 0.42;
-            const boost = Math.min(2.0, 0.72 + factor() * 0.36);
-            const layers = [
-                { y: 0.72, amp: 32, freq: 0.0024, spd: 0.85, c: isLight ? "59, 130, 246" : "96, 165, 250", a: 0.1 * boost },
-                { y: 0.79, amp: 26, freq: 0.0032, spd: -1.1, c: isLight ? "99, 102, 241" : "129, 140, 248", a: 0.13 * boost },
-                { y: 0.86, amp: 20, freq: 0.0041, spd: 1.35, c: isLight ? "14, 165, 233" : "45, 212, 191", a: 0.16 * boost },
-            ];
-            for (const ly of layers) {
-                const steps = 28;
-                ctx!.beginPath();
-                ctx!.moveTo(-10, h + 10);
-                for (let i = 0; i <= steps; i++) {
-                    const x = (w + 20) * (i / steps) - 10;
-                    const y =
-                        h * ly.y +
-                        Math.sin(x * ly.freq + t * ly.spd) * ly.amp +
-                        Math.cos(x * ly.freq * 1.9 - t * ly.spd * 0.7) * (ly.amp * 0.38);
-                    ctx!.lineTo(x, y);
-                }
-                ctx!.lineTo(w + 10, h + 10);
-                ctx!.closePath();
-                const grad = ctx!.createLinearGradient(0, h * (ly.y - 0.1), 0, h);
-                grad.addColorStop(0, `rgba(${ly.c}, ${ly.a.toFixed(3)})`);
-                grad.addColorStop(1, `rgba(${ly.c}, ${(ly.a * 0.18).toFixed(3)})`);
-                ctx!.fillStyle = grad;
-                ctx!.fill();
-                ctx!.strokeStyle = `rgba(${ly.c}, ${Math.min(0.45, ly.a * 1.55).toFixed(3)})`;
-                ctx!.lineWidth = 1.25;
-                ctx!.stroke();
-            }
-        }
-
-        function drawPrism(dt: number) {
-            t += dt * 0.22;
-            const boost = Math.min(2.1, 0.7 + factor() * 0.4);
-            const rays = isLight
-                ? [
-                      { x: 0.08, w: 190, a: 0.14 * boost, c: "251, 191, 36", spd: 0.7 },
-                      { x: 0.32, w: 260, a: 0.12 * boost, c: "255, 255, 255", spd: -0.55 },
-                      { x: 0.56, w: 160, a: 0.1 * boost, c: "125, 211, 252", spd: 0.9 },
-                      { x: 0.78, w: 220, a: 0.09 * boost, c: "244, 114, 182", spd: -0.65 },
-                  ]
-                : [
-                      { x: 0.06, w: 220, a: 0.09 * boost, c: "125, 211, 252", spd: 0.75 },
-                      { x: 0.28, w: 280, a: 0.08 * boost, c: "192, 132, 252", spd: -0.52 },
-                      { x: 0.52, w: 190, a: 0.07 * boost, c: "94, 234, 212", spd: 0.88 },
-                      { x: 0.76, w: 240, a: 0.06 * boost, c: "251, 191, 36", spd: -0.68 },
-                  ];
-            ctx!.save();
-            ctx!.globalCompositeOperation = isLight ? "source-over" : "screen";
-            for (const r of rays) {
-                const sway = Math.sin(t * r.spd + r.x * 12) * w * 0.08;
-                const x0 = w * r.x + sway - h * 0.22;
-                const x1 = x0 + h * 0.48;
-                ctx!.beginPath();
-                ctx!.moveTo(x0, -20);
-                ctx!.lineTo(x0 + r.w, -20);
-                ctx!.lineTo(x1 + r.w * 1.4, h + 20);
-                ctx!.lineTo(x1, h + 20);
-                ctx!.closePath();
-                const grad = ctx!.createLinearGradient(x0, 0, x1 + r.w * 0.5, h);
-                grad.addColorStop(0, `rgba(${r.c}, ${r.a.toFixed(3)})`);
-                grad.addColorStop(0.55, `rgba(${r.c}, ${(r.a * 0.55).toFixed(3)})`);
-                grad.addColorStop(1, `rgba(${r.c}, 0)`);
-                ctx!.fillStyle = grad;
-                ctx!.fill();
-            }
-            ctx!.restore();
-        }
-
-        function drawFog(dt: number) {
-            t += dt;
-            const rgb = isLight ? "255, 255, 255" : "203, 213, 225";
-            for (const p of particles) {
-                p.phase += dt * p.freq;
-                p.x += p.vx * dt;
-                p.y += Math.sin(p.phase) * 6 * dt;
-                if (p.x - p.r > w + 80) p.x = -p.r - 60;
-                if (p.x + p.r < -80) p.x = w + p.r + 60;
-
-                ctx!.save();
-                ctx!.translate(p.x, p.y);
-                ctx!.scale(1, p.tilt);
-                const grad = ctx!.createRadialGradient(0, 0, 0, 0, 0, p.r);
-                grad.addColorStop(0, `rgba(${rgb}, ${p.alpha.toFixed(3)})`);
-                grad.addColorStop(0.5, `rgba(${rgb}, ${(p.alpha * 0.5).toFixed(3)})`);
-                grad.addColorStop(1, `rgba(${rgb}, 0)`);
-                ctx!.fillStyle = grad;
-                ctx!.beginPath();
-                ctx!.arc(0, 0, p.r, 0, Math.PI * 2);
-                ctx!.fill();
-                ctx!.restore();
-            }
-        }
-
-        function drawBokeh(dt: number) {
-            ctx!.save();
-            ctx!.globalCompositeOperation = isLight ? "source-over" : "screen";
-            for (const p of particles) {
-                p.phase += dt * p.freq;
-                p.x += (p.vx + Math.sin(p.phase) * 8) * dt;
-                p.y += p.vy * dt;
-                if (p.y + p.r < -30) {
-                    p.y = h + p.r + 20;
-                    p.x = rand(-40, w + 40);
-                }
-                if (p.x < -p.r - 40) p.x = w + p.r + 20;
-                if (p.x > w + p.r + 40) p.x = -p.r - 20;
-                const pulse = 0.72 + 0.28 * Math.sin(p.phase);
-                const a = p.alpha * pulse;
-                const grad = ctx!.createRadialGradient(p.x, p.y, p.r * 0.1, p.x, p.y, p.r);
-                grad.addColorStop(0, `hsla(${p.hue}, 82%, ${isLight ? 60 : 72}%, ${(a * 0.55).toFixed(3)})`);
-                grad.addColorStop(0.75, `hsla(${p.hue}, 82%, ${isLight ? 56 : 68}%, ${(a * 0.9).toFixed(3)})`);
-                grad.addColorStop(0.92, `hsla(${p.hue}, 85%, ${isLight ? 68 : 84}%, ${(a * 0.35).toFixed(3)})`);
-                grad.addColorStop(1, `hsla(${p.hue}, 85%, 72%, 0)`);
-                ctx!.fillStyle = grad;
-                ctx!.beginPath();
-                ctx!.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx!.fill();
-            }
-            ctx!.restore();
         }
 
         function drawBubbles(dt: number) {
@@ -445,31 +359,19 @@
                 if (p.x < -p.r - 20) p.x = w + p.r;
                 if (p.x > w + p.r + 20) p.x = -p.r;
 
-                const grad = ctx!.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.08, p.x, p.y, p.r);
-                grad.addColorStop(0, `hsla(${p.hue}, 80%, 92%, ${(p.alpha * 0.45).toFixed(3)})`);
-                grad.addColorStop(0.72, `hsla(${p.hue}, 75%, 78%, ${(p.alpha * 0.14).toFixed(3)})`);
-                grad.addColorStop(1, `hsla(${p.hue}, 88%, 85%, ${(p.alpha * 0.72).toFixed(3)})`);
-                ctx!.fillStyle = grad;
-                ctx!.beginPath();
-                ctx!.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx!.fill();
-                ctx!.strokeStyle = `hsla(${p.hue}, 85%, 92%, ${(p.alpha * 0.55).toFixed(3)})`;
-                ctx!.lineWidth = 0.9;
-                ctx!.stroke();
-                // Specular highlight arc
-                ctx!.strokeStyle = `rgba(255, 255, 255, ${(p.alpha * 0.85).toFixed(3)})`;
-                ctx!.lineWidth = Math.max(1, p.r * 0.09);
-                ctx!.lineCap = "round";
-                ctx!.beginPath();
-                ctx!.arc(p.x, p.y, p.r * 0.68, Math.PI * 1.12, Math.PI * 1.52);
-                ctx!.stroke();
+                const d = p.r * 2.22;
+                const r = d * 0.5;
+                ctx!.globalAlpha = p.alpha;
+                ctx!.drawImage(getBubbleSprite(p.hue), p.x - r, p.y - r, d, d);
             }
+            ctx!.globalAlpha = 1;
         }
 
         function drawSnow(dt: number) {
             t += dt;
             const gust = Math.sin(t * 0.26) * 22 + Math.sin(t * 0.61) * 10;
-            const rgb = isLight ? "148, 163, 184" : "255, 255, 255";
+            const flakeSprite = getSnowSprite(isLight);
+            const crystalSprite = getCrystalSprite(isLight);
             for (const p of particles) {
                 p.phase += dt * p.freq;
                 p.tilt += dt * p.spin;
@@ -483,40 +385,27 @@
                 if (p.x > w + 50) p.x = -40;
 
                 if (p.len === 1) {
-                    ctx!.save();
-                    ctx!.translate(p.x, p.y);
-                    ctx!.rotate(p.tilt);
-                    ctx!.strokeStyle = `rgba(${rgb}, ${(p.alpha * 0.92).toFixed(3)})`;
-                    ctx!.lineWidth = 1.05;
-                    ctx!.lineCap = "round";
-                    const arm = p.r * 1.45;
-                    for (let a = 0; a < 6; a++) {
-                        ctx!.rotate(Math.PI / 3);
-                        ctx!.beginPath();
-                        ctx!.moveTo(0, 0);
-                        ctx!.lineTo(0, -arm);
-                        ctx!.moveTo(0, -arm * 0.58);
-                        ctx!.lineTo(-arm * 0.28, -arm * 0.8);
-                        ctx!.moveTo(0, -arm * 0.58);
-                        ctx!.lineTo(arm * 0.28, -arm * 0.8);
-                        ctx!.stroke();
-                    }
-                    ctx!.restore();
+                    const size = p.r * 3.35;
+                    const half = size * 0.5;
+                    const c = Math.cos(p.tilt);
+                    const s = Math.sin(p.tilt);
+                    ctx!.setTransform(c, s, -s, c, p.x, p.y);
+                    ctx!.globalAlpha = p.alpha * 0.92;
+                    ctx!.drawImage(crystalSprite, -half, -half, size, size);
+                    ctx!.setTransform(1, 0, 0, 1, 0, 0);
                 } else {
-                    const grad = ctx!.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.9);
-                    grad.addColorStop(0, `rgba(${rgb}, ${p.alpha.toFixed(3)})`);
-                    grad.addColorStop(0.42, `rgba(${rgb}, ${(p.alpha * 0.65).toFixed(3)})`);
-                    grad.addColorStop(1, `rgba(${rgb}, 0)`);
-                    ctx!.fillStyle = grad;
-                    ctx!.beginPath();
-                    ctx!.arc(p.x, p.y, p.r * 1.9, 0, Math.PI * 2);
-                    ctx!.fill();
+                    const r = p.r * 1.9;
+                    const d = r * 2;
+                    ctx!.globalAlpha = p.alpha;
+                    ctx!.drawImage(flakeSprite, p.x - r, p.y - r, d, d);
                 }
             }
+            ctx!.globalAlpha = 1;
         }
 
         function drawDust(dt: number) {
             t += dt;
+            const sprite = getDustSprite(isLight);
             for (const p of particles) {
                 p.phase += dt * p.freq;
                 p.x += (p.vx + Math.sin(p.phase) * 7) * dt;
@@ -528,18 +417,12 @@
                 if (p.x < -20) p.x = w + 16;
                 if (p.x > w + 20) p.x = -16;
 
-                const a = p.alpha * (0.65 + 0.35 * Math.sin(p.phase));
                 const r = p.r * 2.4;
-                const grad = ctx!.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-                const rgb = isLight ? "71, 85, 105" : "226, 232, 240";
-                grad.addColorStop(0, `rgba(${rgb}, ${a.toFixed(3)})`);
-                grad.addColorStop(0.55, `rgba(${rgb}, ${(a * 0.35).toFixed(3)})`);
-                grad.addColorStop(1, `rgba(${rgb}, 0)`);
-                ctx!.fillStyle = grad;
-                ctx!.beginPath();
-                ctx!.arc(p.x, p.y, r, 0, Math.PI * 2);
-                ctx!.fill();
+                const d = r * 2;
+                ctx!.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.phase));
+                ctx!.drawImage(sprite, p.x - r, p.y - r, d, d);
             }
+            ctx!.globalAlpha = 1;
         }
 
         function drawPetals(dt: number) {
@@ -554,21 +437,17 @@
                 }
 
                 const scaleX = 0.3 + 0.7 * Math.abs(Math.cos(p.tilt));
-                ctx!.save();
-                ctx!.translate(p.x, p.y);
-                ctx!.rotate(p.phase * 0.7 + p.tilt * 0.4);
-                ctx!.scale(scaleX, 1);
-                const grad = ctx!.createRadialGradient(-p.r * 0.2, -p.r * 0.2, 0, 0, 0, p.r);
-                grad.addColorStop(0, `hsla(${p.hue}, 100%, 96%, ${p.alpha.toFixed(3)})`);
-                grad.addColorStop(1, `hsla(${p.hue}, 78%, 76%, ${(p.alpha * 0.82).toFixed(3)})`);
-                ctx!.fillStyle = grad;
-                ctx!.beginPath();
-                ctx!.moveTo(0, -p.r);
-                ctx!.bezierCurveTo(p.r * 0.95, -p.r * 0.45, p.r * 0.8, p.r * 0.85, 0, p.r);
-                ctx!.bezierCurveTo(-p.r * 0.8, p.r * 0.85, -p.r * 0.95, -p.r * 0.45, 0, -p.r);
-                ctx!.fill();
-                ctx!.restore();
+                const ang = p.phase * 0.7 + p.tilt * 0.4;
+                const c = Math.cos(ang);
+                const s = Math.sin(ang);
+                const size = p.r * 2.35;
+                const half = size * 0.5;
+                ctx!.setTransform(c * scaleX, s * scaleX, -s, c, p.x, p.y);
+                ctx!.globalAlpha = p.alpha;
+                ctx!.drawImage(getPetalSprite(p.hue), -half, -half, size, size);
             }
+            ctx!.setTransform(1, 0, 0, 1, 0, 0);
+            ctx!.globalAlpha = 1;
         }
 
         function drawLeaves(dt: number) {
@@ -583,28 +462,17 @@
                 }
 
                 const scaleX = 0.28 + 0.72 * Math.abs(Math.cos(p.tilt));
-                ctx!.save();
-                ctx!.translate(p.x, p.y);
-                ctx!.rotate(Math.sin(p.phase * 0.9) * 0.85 + p.tilt * 0.35);
-                ctx!.scale(scaleX, 1);
-                const grad = ctx!.createLinearGradient(0, -p.r, 0, p.r);
-                grad.addColorStop(0, `hsla(${p.hue + 10}, 92%, 62%, ${p.alpha.toFixed(3)})`);
-                grad.addColorStop(1, `hsla(${p.hue - 6}, 82%, 40%, ${(p.alpha * 0.9).toFixed(3)})`);
-                ctx!.fillStyle = grad;
-                ctx!.beginPath();
-                ctx!.moveTo(0, -p.r);
-                ctx!.quadraticCurveTo(p.r * 0.85, -p.r * 0.2, 0, p.r);
-                ctx!.quadraticCurveTo(-p.r * 0.85, -p.r * 0.2, 0, -p.r);
-                ctx!.fill();
-                // Center leaf vein
-                ctx!.strokeStyle = `hsla(${p.hue - 10}, 70%, 28%, ${(p.alpha * 0.45).toFixed(3)})`;
-                ctx!.lineWidth = 0.9;
-                ctx!.beginPath();
-                ctx!.moveTo(0, -p.r * 0.72);
-                ctx!.lineTo(0, p.r * 0.95);
-                ctx!.stroke();
-                ctx!.restore();
+                const ang = Math.sin(p.phase * 0.9) * 0.85 + p.tilt * 0.35;
+                const c = Math.cos(ang);
+                const s = Math.sin(ang);
+                const size = p.r * 2.45;
+                const half = size * 0.5;
+                ctx!.setTransform(c * scaleX, s * scaleX, -s, c, p.x, p.y);
+                ctx!.globalAlpha = p.alpha;
+                ctx!.drawImage(getLeafSprite(p.hue), -half, -half, size, size);
             }
+            ctx!.setTransform(1, 0, 0, 1, 0, 0);
+            ctx!.globalAlpha = 1;
         }
 
         function drawRain(dt: number) {
@@ -662,14 +530,14 @@
 
         function drawMeteors(dt: number) {
             t += dt;
-            const rgb = isLight ? "71, 85, 105" : "241, 245, 249";
+            const starSprite = getStarSprite(isLight);
             for (const s of particles) {
                 const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.freq + s.phase));
-                ctx!.fillStyle = `rgba(${rgb}, ${(s.alpha * tw).toFixed(3)})`;
-                ctx!.beginPath();
-                ctx!.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-                ctx!.fill();
+                const d = s.r * 2.6;
+                ctx!.globalAlpha = s.alpha * tw;
+                ctx!.drawImage(starSprite, s.x - d * 0.5, s.y - d * 0.5, d, d);
             }
+            ctx!.globalAlpha = 1;
 
             nextMeteor -= dt * Math.min(2.8, factor());
             if (nextMeteor <= 0 && meteors.length < Math.round(3 + factor() * 1.5)) {
@@ -721,12 +589,7 @@
                 const dt = Math.min(0.06, elapsed / 1000) * Math.max(0.25, speed);
                 lastFrame = now;
                 ctx!.clearRect(0, 0, w, h);
-                if (effect === "aurora") drawAurora(dt);
-                else if (effect === "snow") drawSnow(dt);
-                else if (effect === "fog") drawFog(dt);
-                else if (effect === "waves") drawWaves(dt);
-                else if (effect === "prism") drawPrism(dt);
-                else if (effect === "bokeh") drawBokeh(dt);
+                if (effect === "snow") drawSnow(dt);
                 else if (effect === "dust") drawDust(dt);
                 else if (effect === "petals") drawPetals(dt);
                 else if (effect === "leaves") drawLeaves(dt);

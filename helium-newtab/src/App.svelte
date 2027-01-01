@@ -1,6 +1,6 @@
 <script lang="ts">
     import { t } from "./i18n";
-    import { onMount, tick } from "svelte";
+    import { onMount, tick, untrack } from "svelte";
     import { undo } from "./undo.svelte";
     import { drop, menuPop, morphPage, ms, panelPop, pop, recede, reveal, scrollFade, setMotionSpeed, still } from "./motion";
     import { forceScheme, type Forced } from "./scheme.svelte";
@@ -284,13 +284,11 @@
     const syncGlass = () => {
         if (extras.glassTransparency === null) {
             root.removeAttribute("data-custom-glass");
-            root.style.removeProperty("--search-veil-alpha");
             root.style.removeProperty("--panel-glass-alpha");
             root.style.removeProperty("--dialog-glass-alpha");
         } else {
             const tr = extras.glassTransparency / 100;
             root.setAttribute("data-custom-glass", "");
-            root.style.setProperty("--search-veil-alpha", `${Math.round((1 - tr) * 100)}%`);
             root.style.setProperty("--panel-glass-alpha", `${Math.round(Math.max(6, (1 - tr) * 100))}%`);
             root.style.setProperty("--dialog-glass-alpha", `${Math.round(Math.max(12, (1 - tr) * 100))}%`);
         }
@@ -327,7 +325,7 @@
             forceScheme(next, ms(switching ? 1100 : 600));
             picture(nextLook);
             if (themeState.activeData) reapplyActiveTheme();
-            else if (!theme && refreshBrowserTheme()) themeVersion++;
+            else if (!theme) refreshBrowserTheme();
         };
         // a frame later, so the outgoing wallpaper has captured its own colors first
         if (switching) requestAnimationFrame(apply);
@@ -509,12 +507,12 @@
     });
 
 
-    // bumped to remount the shimmer, which only reads its colors on mount
-    let themeVersion = $state(0);
     // where browser colors come from: the policy, the color picked in settings, or nowhere yet
     let themeSource: "policy" | "own" | "no-access" | "no-policy" | null = $state(null);
 
-    let themeToggled = false;
+    let prevThemeOn: boolean | null = null;
+    let prevPictureUrl: string | null | undefined = undefined;
+    let prevPictureColors: boolean | null = null;
 
     // colors from the wallpaper (the picture's url changes with every switch)
     const pictureUrl = $derived(settings.pictureColors && bg === "image" ? wallpaper.url : null);
@@ -530,14 +528,15 @@
         }
         if (theme) {
             themeSource = null;
-            if (applyTheme(theme)) themeVersion++;
+            applyTheme(theme);
             return;
         }
         const seed = pictureUrl ? await pictureSeed(pictureUrl) : null;
         if (run !== themeRun) return;
         if (seed || !settings.browserTheme) {
             themeSource = null;
-            if (seed ? await applySeedTheme(seed) : clearBrowserTheme()) themeVersion++;
+            if (seed) await applySeedTheme(seed);
+            else clearBrowserTheme();
             return;
         }
         const result = await applyBrowserTheme(settings.themeColor);
@@ -549,7 +548,6 @@
             : (await hasFileAccess())
               ? "no-policy"
               : "no-access";
-        if (result?.changed) themeVersion++;
     }
 
     onMount(() => {
@@ -670,20 +668,36 @@
 
     $effect(() => {
         if (!ready) return;
+        // keep custom themes intact instead of letting clearBrowserTheme/syncTheme overwrite them
+        const customTheme = !!themeState.activeData;
         // the picture is read first so a switch of pictures re-runs this even with browser colors on
-        const on = !!theme || !!pictureUrl || settings.browserTheme;
+        const pic = pictureUrl;
+        const picColors = settings.pictureColors;
+        const on = !!theme || !!pic || settings.browserTheme;
+        const isFirst = prevThemeOn === null;
+        // initial wallpaper load (null -> blob:) shouldn't fire a full-page view transition
+        const onlyInitialPic =
+            prevPictureColors === picColors && prevPictureUrl === null && pic !== null;
+        const shouldMorph = !isFirst && !customTheme && !onlyInitialPic;
+        prevThemeOn = on;
+        prevPictureUrl = pic;
+        prevPictureColors = picColors;
         const run = async () => {
-            if (on) {
+            if (customTheme) {
+                themeSource = null;
+                reapplyActiveTheme();
+            } else if (on) {
                 await syncTheme();
             } else {
                 themeSource = null;
-                if (clearBrowserTheme()) themeVersion++;
+                clearBrowserTheme();
             }
         };
-        // toggling it morphs the whole page into the new palette; the first run doesn't
-        if (themeToggled) morphPage(run);
-        else run();
-        themeToggled = true;
+        // toggling it morphs the whole page into the new palette; untrack avoids self-subscription
+        untrack(() => {
+            if (shouldMorph) morphPage(run);
+            else void run();
+        });
     });
 
     // a newly picked color applies right away
@@ -1165,11 +1179,12 @@
         onintroend={() => bgSwitched && shimmer?.emphasize()}
     >
         {#if bg === "shimmer"}
-            {#key `${themeVersion}:${themeState.version}:${introRun}:${glRun}`}
+            <!-- GradientShimmer updates colors in-place via MutationObserver; only remount on replay or GL recovery -->
+            {#key `${introRun}:${glRun}`}
                 <GradientShimmer
                     bind:this={shimmer}
                     background
-                    intro={replaying || (settings.intro && settings.effects !== "performance" && themeVersion === 0 && themeState.version === 0 && glRun === 0 && !bgSwitched)}
+                    intro={replaying || (settings.intro && settings.effects !== "performance" && glRun === 0 && !bgSwitched)}
                     class="bg"
                 />
             {/key}
@@ -2204,17 +2219,26 @@
             scale calc(0.25s * var(--motion, 1)) var(--ease-out);
     }
 
-    /* optical edge and top specular highlight on the hero search field */
+    /* optical edge and top specular highlight on the hero search field; replace Prism's harsh 2px solid focus outline */
     .search :global(.input-field) {
         box-shadow:
-            inset 0 0 0 1px var(--helium-elevated-15),
+            inset 0 0 0 1px var(--surface-edge),
+            inset 0 1px 0 var(--surface-highlight);
+    }
+
+    .search :global(.input-field:hover) {
+        box-shadow:
+            inset 0 0 0 1px color-mix(in srgb, var(--primary) 20%, transparent),
             inset 0 1px 0 var(--surface-highlight);
     }
 
     .search :global(.input-field:focus-within) {
+        outline: none !important;
         box-shadow:
+            inset 0 0 0 1.5px color-mix(in srgb, var(--helium-elevated) 55%, var(--surface-edge)),
             inset 0 1px 0 var(--surface-highlight),
-            0 4px 18px -6px var(--shadow-near);
+            0 0 0 3px color-mix(in srgb, var(--helium-elevated) 16%, transparent),
+            0 8px 28px -10px var(--shadow-near);
     }
 
     .search.has-text :global(.input-field) {
@@ -2359,28 +2383,21 @@
         pointer-events: none;
     }
 
-    /* translucent frosted glass over pictures — capped veil so high-halo walls never turn the bar opaque dark */
-    :global(:root[data-picture]) .search :global(.input-field) {
-        background-color: color-mix(in srgb, var(--veil) min(22%, calc(var(--halo) * 30%)), var(--helium-elevated-7));
-        backdrop-filter: var(--glass-filter);
-    }
-
-    :global(:root[data-picture]) .search :global(.input-field:is(:hover, :focus-within)) {
-        background-color: color-mix(in srgb, var(--veil) min(30%, calc(var(--halo) * 40%)), var(--helium-elevated-10));
-    }
-
-    /* custom transparency bar (Settings → Layout and effects); lock.css drives all panels/dialogs */
+    /* unified frosted glass matching Settings, Calendar, World Clock, and Widgets */
+    :global(:root[data-picture]) .search :global(.input-field),
     :global(:root[data-custom-glass]) .search :global(.input-field) {
-        background-color: color-mix(in srgb, var(--veil, var(--background)) var(--search-veil-alpha), transparent);
+        background-color: var(--glass-plate-bg);
         backdrop-filter: var(--glass-filter);
     }
 
-    :global(:root[data-custom-glass]) .search :global(.input-field:is(:hover, :focus-within)) {
-        background-color: color-mix(
-            in srgb,
-            var(--veil, var(--background)) min(100%, calc(var(--search-veil-alpha) + 8%)),
-            transparent
-        );
+    :global(:root[data-picture]) .search :global(.input-field:hover),
+    :global(:root[data-custom-glass]) .search :global(.input-field:hover) {
+        background-color: color-mix(in srgb, var(--primary) 5%, var(--glass-plate-bg));
+    }
+
+    :global(:root[data-picture]) .search :global(.input-field:focus-within),
+    :global(:root[data-custom-glass]) .search :global(.input-field:focus-within) {
+        background-color: color-mix(in srgb, var(--primary) 6%, var(--glass-plate-bg));
     }
 
     /* out of flow, so the bar and shortcuts never move; the side follows the column */
@@ -2682,18 +2699,14 @@
         opacity: 0.8;
     }
 
-    :global(:root[data-picture]) .corner :global(button) {
+    :global(:root[data-picture]) .corner :global(button),
+    :global(:root[data-custom-glass]) .corner :global(button) {
         color: var(--primary);
-        background: color-mix(in srgb, var(--veil) min(22%, calc(var(--halo) * 30%)), var(--helium-elevated-7));
+        background: var(--glass-plate-bg);
         backdrop-filter: var(--glass-filter);
         box-shadow:
-            inset 0 0 0 1px var(--helium-elevated-15),
+            inset 0 0 0 1px var(--surface-edge),
             inset 0 1px 0 var(--surface-highlight);
-    }
-
-    :global(:root[data-custom-glass]) .corner :global(button) {
-        background: color-mix(in srgb, var(--veil, var(--background)) var(--search-veil-alpha), transparent);
-        backdrop-filter: var(--glass-filter);
     }
 
     .corner:not(.idle):is(:hover, :focus-within, .open) {

@@ -312,16 +312,12 @@
         text-shadow: var(--text-halo);
     }
 
-    /* translucent frosted glass matching the search bar & corner buttons */
+    /* translucent frosted glass matching Settings, Calendar, search bar, and corner buttons */
     :global(:root[data-picture]) .tab-indicator,
-    :global(:root[data-picture]) .tool {
-        background: color-mix(in srgb, var(--veil) min(22%, calc(var(--halo) * 30%)), var(--helium-elevated-7)) !important;
-        backdrop-filter: var(--glass-filter);
-    }
-
+    :global(:root[data-picture]) .tool,
     :global(:root[data-custom-glass]) .tab-indicator,
     :global(:root[data-custom-glass]) .tool {
-        background: color-mix(in srgb, var(--veil, var(--background)) var(--search-veil-alpha), transparent) !important;
+        background: var(--glass-plate-bg) !important;
         backdrop-filter: var(--glass-filter);
     }
 

@@ -475,12 +475,7 @@ Visual style variant rendered by `ClockFace.svelte`. Concept: [Optional widgets,
 ```ts
 export type AmbientEffect =
     | "none"
-    | "aurora"
     | "snow"
-    | "fog"
-    | "waves"
-    | "prism"
-    | "bokeh"
     | "dust"
     | "petals"
     | "leaves"

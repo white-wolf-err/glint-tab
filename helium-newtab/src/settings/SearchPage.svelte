@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Dropdown, Input, Toggle } from "@imput/helium-prism";
+    import { Input, Toggle } from "@imput/helium-prism";
+    import Select from "../extras/Select.svelte";
     import { t } from "../i18n";
     import { grow } from "../motion";
     import { ENGINES, suggestEndpoint } from "../engines";
@@ -29,7 +30,7 @@
 
 <List>
     <Row name={t("search_engine")}>
-        <Dropdown
+        <Select
             id="glint-search-engine"
             name="searchEngine"
             width="166px"

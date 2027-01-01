@@ -19,12 +19,7 @@ export type GreetingMode = "all" | "calm" | "custom";
 export type ClockVariant = "minimal" | "bold" | "mono" | "analog";
 export type AmbientEffect =
     | "none"
-    | "aurora"
     | "snow"
-    | "fog"
-    | "waves"
-    | "prism"
-    | "bokeh"
     | "dust"
     | "petals"
     | "leaves"
@@ -293,12 +288,7 @@ function normalizeExtras(raw: unknown): ExtrasState {
                 ? Math.min(28, Math.max(11, Math.round(obj.barFontSize)))
                 : 14,
         ambientEffect:
-            obj.ambientEffect === "aurora" ||
             obj.ambientEffect === "snow" ||
-            obj.ambientEffect === "fog" ||
-            obj.ambientEffect === "waves" ||
-            obj.ambientEffect === "prism" ||
-            obj.ambientEffect === "bokeh" ||
             obj.ambientEffect === "dust" ||
             obj.ambientEffect === "petals" ||
             obj.ambientEffect === "leaves" ||

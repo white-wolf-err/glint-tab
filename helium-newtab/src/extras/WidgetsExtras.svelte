@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Dropdown, Toggle } from "@imput/helium-prism";
+    import { Toggle } from "@imput/helium-prism";
+    import Select from "./Select.svelte";
     import { t } from "../i18n";
     import { grow } from "../motion";
     import Row from "../Row.svelte";
@@ -26,7 +27,7 @@
             {#if extras.widgets[item.id].enabled}
                 <div class="more" transition:grow>
                     <Row name={t("position")}>
-                        <Dropdown
+                        <Select
                             width="156px"
                             aria-label="{t(item.nameKey)} {t('position')}"
                             value={extras.widgets[item.id].pos}

@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Button, Dropdown } from "@imput/helium-prism";
+    import { Button } from "@imput/helium-prism";
+    import Select from "../extras/Select.svelte";
     import { t } from "../i18n";
     import { grow, pop } from "../motion";
     import { offerUndo } from "../undo.svelte";
@@ -120,32 +121,23 @@
 {#if logoShown}
     <div class="more" transition:grow>
         <Row name={t("browser_logo")} desc={settings.browserLogo === "auto" ? t("brand_auto_hint") : undefined}>
-            <Dropdown
+            <Select
                 id="glint-browser-logo"
                 name="browserLogo"
                 width="176px"
                 aria-label={t("browser_logo")}
                 value={settings.browserLogo}
+                options={[
+                    { value: "auto", label: t("brand_auto_detected", { name: getBrowserMeta(brandState.detected).name }) },
+                    ...browsers.map((b) => ({ value: b.id, label: b.name, group: t("brand_group_browsers") })),
+                    ...operatingSystems.map((b) => ({ value: b.id, label: b.name, group: t("brand_group_os") })),
+                    { value: "custom", label: t("brand_custom_image") },
+                ]}
                 onchange={(e) => {
                     settings.browserLogo = e.currentTarget.value as BrowserLogoSetting;
                     emphasize();
                 }}
-            >
-                <option value="auto">
-                    {t("brand_auto_detected", { name: getBrowserMeta(brandState.detected).name })}
-                </option>
-                <optgroup label={t("brand_group_browsers")}>
-                    {#each browsers as b (b.id)}
-                        <option value={b.id}>{b.name}</option>
-                    {/each}
-                </optgroup>
-                <optgroup label={t("brand_group_os")}>
-                    {#each operatingSystems as b (b.id)}
-                        <option value={b.id}>{b.name}</option>
-                    {/each}
-                </optgroup>
-                <option value="custom">{t("brand_custom_image")}</option>
-            </Dropdown>
+            />
         </Row>
 
         {#if showStyle}

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Dropdown } from "@imput/helium-prism";
+    import Select from "../extras/Select.svelte";
     import { t } from "../i18n";
     import type { Settings } from "../storage.svelte";
     import Row from "../Row.svelte";
@@ -27,7 +27,7 @@
     <!-- the text is only seen with the logo; the rest also makes the tab's icon -->
     <div class={["more", !settings.logoShown && "off"]} inert={!settings.logoShown}>
         <Row name={t("logo_text")}>
-            <Dropdown
+            <Select
                 id="glint-logo-text"
                 name="logoText"
                 width="166px"

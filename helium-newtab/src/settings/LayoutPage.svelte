@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Button, Dropdown, Toggle } from "@imput/helium-prism";
+    import { Button, Toggle } from "@imput/helium-prism";
+    import Select from "../extras/Select.svelte";
     import { t } from "../i18n";
     import { grow, SPEEDS } from "../motion";
     import { isNewYearSeason } from "../season";
@@ -24,12 +25,7 @@
     const speeds = SPEEDS.map((s) => ({ value: String(s), label: `${number.format(s)}×` }));
     const ambientOptions: { value: AmbientEffect; label: string }[] = [
         { value: "none", label: t("off") },
-        { value: "aurora", label: t("fx_aurora") },
         { value: "snow", label: t("fx_snow") },
-        { value: "fog", label: t("fx_fog") },
-        { value: "waves", label: t("fx_waves") },
-        { value: "prism", label: t("fx_prism") },
-        { value: "bokeh", label: t("fx_bokeh") },
         { value: "dust", label: t("fx_dust") },
         { value: "petals", label: t("fx_petals") },
         { value: "leaves", label: t("fx_leaves") },
@@ -39,7 +35,7 @@
     ];
 
     const isGlassAuto = $derived(extras.glassTransparency === null);
-    const autoGlassPct = $derived(settings.effects === "beauty" ? 78 : settings.effects === "balanced" ? 68 : 20);
+    const autoGlassPct = $derived(settings.effects === "beauty" ? 32 : settings.effects === "balanced" ? 18 : 4);
     const glassPct = $derived(extras.glassTransparency ?? autoGlassPct);
     const glassText = $derived(isGlassAuto ? t("glass_auto_value", { percent: autoGlassPct }) : `${glassPct}%`);
 
@@ -114,7 +110,7 @@
     {#if settings.effects !== "performance"}
         <div class="more" transition:grow>
             <Row name={t("animation_speed")}>
-                <Dropdown
+                <Select
                     width="104px"
                     aria-label={t("animation_speed")}
                     options={speeds}
@@ -129,10 +125,10 @@
                 </div>
             </Row>
             <Row name={t("ambient_effect")} desc={t("ambient_effect_desc")}>
-                <Dropdown
+                <Select
                     id="glint-ambient-effect"
                     name="ambientEffect"
-                    width="148px"
+                    width="156px"
                     aria-label={t("ambient_effect")}
                     options={ambientOptions}
                     value={extras.ambientEffect}

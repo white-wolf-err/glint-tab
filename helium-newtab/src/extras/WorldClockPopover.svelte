@@ -3,6 +3,7 @@
     import { t } from "../i18n";
     import { pop } from "../motion";
     import { extras, saveExtras } from "./extrasState.svelte";
+    import Select from "./Select.svelte";
 
     let { onclose, hour12 = false }: { onclose: () => void; hour12?: boolean } = $props();
 
@@ -111,12 +112,18 @@
     </div>
 
     {#if available.length}
-        <select id="glint-world-clock-add" name="worldClockZone" bind:value={picked} onchange={addZone} aria-label={t("wc_add_zone")}>
-            <option value="">+ {t("wc_add_zone")}</option>
-            {#each available as z (z.tz)}
-                <option value={z.tz}>{z.label}</option>
-            {/each}
-        </select>
+        <div class="wc-add">
+            <Select
+                id="glint-world-clock-add"
+                name="worldClockZone"
+                fullWidth
+                bind:value={picked}
+                placeholder="+ {t('wc_add_zone')}"
+                options={available.map((z) => ({ value: z.tz, label: z.label }))}
+                aria-label={t("wc_add_zone")}
+                onchange={addZone}
+            />
+        </div>
     {/if}
 </div>
 
@@ -245,28 +252,7 @@
         text-align: center;
     }
 
-    select {
-        box-sizing: border-box;
-        width: 100%;
+    .wc-add {
         margin-top: 10px;
-        padding: 8px 10px;
-        border: none;
-        border-radius: 10px;
-        background: var(--helium-elevated-10);
-        color: var(--secondary);
-        font: inherit;
-        font-size: 13px;
-        cursor: pointer;
-        outline: none;
-    }
-
-    select:focus-visible {
-        outline: 2px solid var(--helium-elevated);
-        outline-offset: 1px;
-    }
-
-    select :global(option) {
-        background: var(--background);
-        color: var(--primary);
     }
 </style>

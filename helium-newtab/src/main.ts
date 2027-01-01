@@ -8,11 +8,19 @@ import App from "./App.svelte";
 import { initI18n, needsLocaleLoad } from "./i18n";
 import { applyCachedBrowserTheme } from "./theme";
 import { applyCachedFavicon } from "./brand/customBrand.svelte";
-import { applyCachedTheme } from "./extras/themes.svelte";
+import { applyCachedTheme, themeState } from "./extras/themes.svelte";
 import { reopenForFocus } from "./focus";
+import { loadCached } from "./storage.svelte";
 
-applyCachedBrowserTheme();
 applyCachedTheme();
+const cached = loadCached();
+if (
+    !themeState.activeData &&
+    !cached.theme &&
+    (cached.browserTheme || (cached.pictureColors && cached.background === "image"))
+) {
+    applyCachedBrowserTheme();
+}
 applyCachedFavicon();
 
 if (!reopenForFocus()) {

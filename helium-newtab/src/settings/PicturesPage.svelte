@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Button, Dropdown, IconX, Toggle } from "@imput/helium-prism";
+    import { Button, IconX, Toggle } from "@imput/helium-prism";
+    import Select from "../extras/Select.svelte";
     import { cubicOut } from "svelte/easing";
     import { t } from "../i18n";
     import { flip, grow, pop } from "../motion";
@@ -86,7 +87,7 @@
         {#if wallpaper.items.length > 1}
             <div class="more" transition:grow>
                 <Row name={t("change_picture")}>
-                    <Dropdown
+                    <Select
                         id="glint-wallpaper-every"
                         name="wallpaperEvery"
                         width="136px"

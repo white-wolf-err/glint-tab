@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Dropdown, Input } from "@imput/helium-prism";
+    import { Input } from "@imput/helium-prism";
+    import Select from "./Select.svelte";
     import { t } from "../i18n";
     import { grow } from "../motion";
     import { ENGINES } from "../engines";
@@ -183,7 +184,7 @@
 <Section title={t("search_extras")}>
     <List>
         <Row name={t("ai_engine")} desc={t("ai_engine_desc")}>
-            <Dropdown
+            <Select
                 id="glint-ai-engine"
                 name="aiEngine"
                 width="176px"
@@ -214,7 +215,7 @@
             </div>
         {/if}
         <Row name={t("incognito_engine")} desc={t("incognito_engine_desc")}>
-            <Dropdown
+            <Select
                 id="glint-incognito-engine"
                 name="incognitoEngine"
                 width="176px"
@@ -246,7 +247,7 @@
             </div>
         {/if}
         <Row name={t("img_search_engine")}>
-            <Dropdown
+            <Select
                 id="glint-image-search-engine"
                 name="imageSearchEngine"
                 width="176px"
