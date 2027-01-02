@@ -2,7 +2,7 @@
 
 - **Upstream repo:** `https://github.com/dmitthedazed/shimmer-tab`
 - **Base commit:** `ffe00af` (v`2.0.0` Community Update + README refresh)
-- **Fork version:** `2.1.0` (`backup/v1.5` preserves the pre-rebase v1.5 history)
+- **Fork version:** `2.1.1` (`backup/v1.5` preserves the pre-rebase v1.5 history)
 - **License:** GPL-3.0 (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`)
 
 ## Merged upstream into Shimmer Tab 2.0 (adopted directly)
